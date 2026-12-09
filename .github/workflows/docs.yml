@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   build:
+    # GitHub Pages needs a public repo on the free plan; this starts deploying
+    # automatically once the repo is made public at launch.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

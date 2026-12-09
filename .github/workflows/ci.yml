@@ -11,8 +11,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        python: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,6 +29,18 @@ jobs:
       - name: Docs site builds (strict)
         if: matrix.python == '3.12'
         run: pip install "mkdocs==1.6.1" "mkdocs-material==9.7.7" && mkdocs build --strict
+
+  # Python 3.9 is past end-of-life and setup-python has no build for current
+  # Ubuntu runners, but it's still the macOS system Python, so keep testing it via uv.
+  test-py39:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.9
+      - run: uv pip install -e ".[dev]"
+      - run: .venv/bin/pytest -q
+      - run: .venv/bin/spendfuse simulate
 
   deploy-lint:
     runs-on: ubuntu-latest
