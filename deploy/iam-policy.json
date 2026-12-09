@@ -1,0 +1,64 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyObservation",
+      "Effect": "Allow",
+      "Action": [
+        "autoscaling:DescribeAutoScalingGroups",
+        "ce:GetCostAndUsage",
+        "cloudwatch:GetMetricData",
+        "ec2:DescribeInstances",
+        "ec2:DescribeNatGateways",
+        "lambda:GetFunctionConcurrency",
+        "lambda:ListFunctions",
+        "tag:GetResources"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ActOnlyOnStoppableTagged",
+      "Effect": "Allow",
+      "Action": [
+        "autoscaling:UpdateAutoScalingGroup",
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:PutFunctionConcurrency"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringLike": {
+          "aws:ResourceTag/spendfuse:stoppable": "*"
+        }
+      }
+    },
+    {
+      "Sid": "NeverTouchProtected",
+      "Effect": "Deny",
+      "Action": [
+        "autoscaling:UpdateAutoScalingGroup",
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:PutFunctionConcurrency"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "Null": {
+          "aws:ResourceTag/spendfuse:protected": "false"
+        }
+      }
+    },
+    {
+      "Sid": "StateAndNotify",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "sns:Publish"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

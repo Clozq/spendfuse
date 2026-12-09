@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check spendfuse tests
+      - run: pytest -q
+      - name: IAM policy is regenerated from code
+        run: spendfuse iam-policy | diff - deploy/iam-policy.json
+      - name: Simulator trips the fuse
+        run: spendfuse simulate
+      - name: Docs site builds (strict)
+        if: matrix.python == '3.12'
+        run: pip install "mkdocs==1.6.1" "mkdocs-material==9.7.7" && mkdocs build --strict
+
+  deploy-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=deploy/terraform init -backend=false
+      - run: terraform -chdir=deploy/terraform validate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cfn-lint && cfn-lint deploy/cloudformation/spendfuse.yaml

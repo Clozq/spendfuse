@@ -1,0 +1,22 @@
+# SpendFuse configuration. Start in dry-run; flip to enforce once the
+# "would have done" reports look right for a week.
+budget:
+  monthly_cap: 200          # USD; checked against Cost Explorer (lags hours)
+  hourly_velocity_cap: 5    # USD/hour, estimated from usage metrics (lags minutes)
+  acceleration: 4x/15m      # trip when a service runs at 4x its baseline for 15 minutes
+
+response:
+  mode: dry-run             # dry-run | enforce
+  ladder: [alert, throttle, stop]   # a trip starts at the first acting rung and climbs one at a time
+  targeting: offenders      # offenders: act on the resources driving the spend first | all
+  escalate_after_minutes: 10   # still burning this long after an action? climb a rung (and widen)
+  break_glass: false        # opt-in: deactivate the IAM keys listed below
+  break_glass_keys: []      # e.g. ["AKIA...AGENT"] — the access key your AI agent uses
+
+notify:
+  slack_webhook: ${SLACK_WEBHOOK}
+  # sns_topic: arn:aws:sns:us-east-1:123456789012:spendfuse
+
+protected_tags: ["spendfuse:protected"]   # "key" or "key=value"; always wins
+stoppable_tag: spendfuse:stoppable        # only resources with this tag are ever acted on
+cooldown_minutes: 30

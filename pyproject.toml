@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spendfuse"
+version = "0.1.0"
+description = "Open-source AWS spending kill switch: detects runaway cloud spend in minutes and stops it before the bill arrives. MCP budget server for AI agents."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=6.0"]
+keywords = [
+    "aws", "aws-billing", "billing-alert", "cost-control", "spending-limit", "budget",
+    "kill-switch", "finops", "cloud-cost", "lambda", "ec2", "mcp", "ai-agents", "guardrails",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Monitoring",
+    "Topic :: System :: Systems Administration",
+]
+
+[project.urls]
+Homepage = "https://clozq.github.io/spendfuse/"
+Documentation = "https://clozq.github.io/spendfuse/"
+Repository = "https://github.com/clozq/spendfuse"
+Issues = "https://github.com/clozq/spendfuse/issues"
+
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+dev = ["pytest>=8", "ruff", "mypy"]
+
+[project.scripts]
+spendfuse = "spendfuse.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["spendfuse*"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S"]
+ignore = ["S101"]  # asserts are how pytest works
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

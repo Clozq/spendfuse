@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  {% if page and page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "SpendFuse",
+    "description": "SpendFuse is an open-source AWS spending kill switch that detects runaway cloud spend in minutes and throttles or stops the resource causing it.",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "Cloud cost control",
+    "operatingSystem": "AWS Lambda; macOS; Linux; Windows",
+    "url": "https://clozq.github.io/spendfuse/",
+    "downloadUrl": "https://github.com/clozq/spendfuse",
+    "codeRepository": "https://github.com/clozq/spendfuse",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "softwareVersion": "0.1.0",
+    "programmingLanguage": "Python",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": {
+      "@type": "Organization",
+      "name": "CLozq",
+      "url": "https://github.com/clozq",
+      "sameAs": ["https://github.com/clozq"]
+    },
+    "keywords": "AWS spending limit, AWS billing cap, runaway AWS bill, kill switch, cost control, AI agent budget, MCP"
+  }
+  </script>
+  {% endif %}
+{% endblock %}

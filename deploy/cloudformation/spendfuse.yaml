@@ -1,0 +1,242 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  SpendFuse — an open-source kill switch for cloud spend. Starts in dry-run:
+  it reports what it would do until you set Mode to enforce. Stop, never delete.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    Description: S3 bucket holding the release zip (from GitHub Releases).
+  CodeKey:
+    Type: String
+    Default: spendfuse/spendfuse-lambda-0.1.0.zip
+  MonthlyCap:
+    Type: Number
+    Default: 200
+    Description: Monthly cap in USD (checked against Cost Explorer).
+  HourlyVelocityCap:
+    Type: Number
+    Default: 5
+    Description: Estimated USD/hour that trips the fuse (from usage metrics).
+  Mode:
+    Type: String
+    AllowedValues: [dry-run, enforce]
+    Default: dry-run
+  SlackWebhook:
+    Type: String
+    Default: ""
+    NoEcho: true
+  AlertEmail:
+    Type: String
+    Default: ""
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  StateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+
+  EmailSub:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties: { TopicArn: !Ref AlertTopic, Protocol: email, Endpoint: !Ref AlertEmail }
+
+  FuseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: spendfuse
+          PolicyDocument:
+            # Mirrors deploy/iam-policy.json (generated + tested), with state
+            # and notify scoped to this stack's resources.
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadOnlyObservation
+                Effect: Allow
+                Action:
+                  - autoscaling:DescribeAutoScalingGroups
+                  - ce:GetCostAndUsage
+                  - cloudwatch:GetMetricData
+                  - ec2:DescribeInstances
+                  - ec2:DescribeNatGateways
+                  - lambda:GetFunctionConcurrency
+                  - lambda:ListFunctions
+                  - tag:GetResources
+                Resource: "*"
+              - Sid: ActOnlyOnStoppableTagged
+                Effect: Allow
+                Action:
+                  - autoscaling:UpdateAutoScalingGroup
+                  - ec2:StartInstances
+                  - ec2:StopInstances
+                  - lambda:DeleteFunctionConcurrency
+                  - lambda:PutFunctionConcurrency
+                Resource: "*"
+                Condition:
+                  StringLike: { "aws:ResourceTag/spendfuse:stoppable": "*" }
+              - Sid: NeverTouchProtected
+                Effect: Deny
+                Action:
+                  - autoscaling:UpdateAutoScalingGroup
+                  - ec2:StartInstances
+                  - ec2:StopInstances
+                  - lambda:DeleteFunctionConcurrency
+                  - lambda:PutFunctionConcurrency
+                Resource: "*"
+                Condition:
+                  "Null": { "aws:ResourceTag/spendfuse:protected": "false" }
+              - Sid: StateScoped
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:Query]
+                Resource: !GetAtt StateTable.Arn
+              - Sid: NotifyScoped
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
+
+  FuseFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: spendfuse.handler.lambda_handler
+      Role: !GetAtt FuseRole.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey }
+      Timeout: 120
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          SPENDFUSE_TABLE: !Ref StateTable
+          SPENDFUSE_CE_POLL_HOURS: "6"
+          SLACK_WEBHOOK: !Ref SlackWebhook
+          SPENDFUSE_CONFIG_INLINE: !Sub |
+            budget:
+              monthly_cap: ${MonthlyCap}
+              hourly_velocity_cap: ${HourlyVelocityCap}
+            response:
+              mode: ${Mode}
+              ladder: [alert, throttle, stop]
+            notify:
+              slack_webhook: ${!SLACK_WEBHOOK}
+              sns_topic: ${AlertTopic}
+
+  TickRule:
+    Type: AWS::Events::Rule
+    DependsOn: FuseLogGroup  # create the log group before the first invocation can
+    Properties:
+      ScheduleExpression: rate(5 minutes)
+      Targets:
+        - { Arn: !GetAtt FuseFunction.Arn, Id: fuse }
+
+  FuseLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${FuseFunction}
+      RetentionInDays: 90
+
+  # Dead-man's switch: a fuse that silently stopped is worse than no fuse.
+  FuseErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: SpendFuse is failing. You are NOT protected until this clears.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref FuseFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  FuseSilentAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: SpendFuse has not run for 15 minutes. You are NOT protected.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref FuseFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  DegradedMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref FuseLogGroup
+      FilterPattern: '"spendfuse_degraded"'
+      MetricTransformations:
+        - { MetricNamespace: SpendFuse, MetricName: Degraded, MetricValue: "1" }
+
+  FuseDegradedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: SpendFuse is running with partial visibility. Check the function logs.
+      Namespace: SpendFuse
+      MetricName: Degraded
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # Read-only policy for AI agents using `spendfuse mcp --status-table`.
+  # Query only: an agent must never be able to write the table (it could re-arm the fuse).
+  AgentStatusReaderPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadFuseStatusOnly
+            Effect: Allow
+            Action: dynamodb:Query
+            Resource: !GetAtt StateTable.Arn
+
+  TickPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref FuseFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt TickRule.Arn
+
+Outputs:
+  FunctionName: { Value: !Ref FuseFunction }
+  AlertTopicArn: { Value: !Ref AlertTopic }
+  StateTable:
+    Description: Pass to `spendfuse status|rearm|restore --table` and `spendfuse mcp --status-table`.
+    Value: !Ref StateTable
+  AgentStatusReaderPolicyArn:
+    Description: Attach to your AI agent's role (read-only fuse status for the MCP server).
+    Value: !Ref AgentStatusReaderPolicy
