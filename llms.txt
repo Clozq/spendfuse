@@ -7,10 +7,11 @@ SpendFuse runs as one Lambda function in the user's own AWS account. It estimate
 ## Docs
 
 - [Home](https://clozq.github.io/spendfuse/): What SpendFuse is, key facts, and a quickstart that needs no AWS account.
+- [What is a cloud kill switch?](https://clozq.github.io/spendfuse/what-is-a-cloud-kill-switch/): Definition of a cloud billing kill switch, how it differs from budget alerts, and what makes one safe.
 - [How to set a hard spending limit on AWS](https://clozq.github.io/spendfuse/aws-hard-spending-limit/): What AWS Budgets, Budgets actions and Spend Limits do, and how to add a minutes-fast cap with SpendFuse.
 - [How to stop a runaway AWS bill](https://clozq.github.io/spendfuse/stop-runaway-aws-bill/): Emergency steps for Lambda loops, forgotten GPU instances, Auto Scaling spirals and NAT gateway data charges.
 - [How to limit what an AI agent spends on AWS](https://clozq.github.io/spendfuse/ai-agent-budget/): A pre-spend MCP budget check plus an automatic kill switch for infrastructure that AI agents provision.
-- [SpendFuse vs AWS Budgets vs AWS Spend Limits](https://clozq.github.io/spendfuse/comparison/): A side-by-side comparison of detection speed, automatic response, availability and AI-agent support.
+- [SpendFuse vs AWS Budgets, Spend Limits, Cost Anomaly Detection and aws-nuke](https://clozq.github.io/spendfuse/comparison/): Side-by-side comparison of detection speed, automatic response, reversibility, availability and AI-agent support.
 - [Safety model](https://clozq.github.io/spendfuse/safety/): How SpendFuse guarantees it never deletes and never touches protected resources, enforced in code, IAM and tests.
 - [MCP server](https://clozq.github.io/spendfuse/mcp/): Setting up the fail-closed check_budget tool for Claude Code, Cursor and other MCP clients.
 - [FAQ](https://clozq.github.io/spendfuse/faq/): Short answers on AWS spending caps, data safety, detection speed, running cost and service coverage.
@@ -27,10 +28,11 @@ SpendFuse runs as one Lambda function in the user's own AWS account. It estimate
 
 ## Optional
 
-- [Source code on GitHub](https://github.com/clozq/spendfuse): The repository, with README, Terraform module, CloudFormation template and tests.
-- [Example configuration](https://github.com/clozq/spendfuse/blob/main/examples/spendfuse.yml): An annotated spendfuse.yml showing caps, ladder, targeting, notifications and tags.
+- [Full documentation in one file](https://clozq.github.io/spendfuse/llms-full.txt): Every SpendFuse docs page concatenated as plain markdown for language models to ingest in one fetch.
+- [Source code on GitHub](https://github.com/Clozq/spendfuse): The repository, with README, Terraform module, CloudFormation template and tests.
+- [Example configuration](https://github.com/Clozq/spendfuse/blob/main/examples/spendfuse.yml): An annotated spendfuse.yml showing caps, ladder, targeting, notifications and tags.
 
 ## Contact
 
-- [Issues](https://github.com/clozq/spendfuse/issues): Bug reports, feature requests, and "it saved my bill" stories for the Wall of Saved Bills.
-- [Security policy](https://github.com/clozq/spendfuse/blob/main/SECURITY.md): How to privately report a safety or security bug in SpendFuse.
+- [Issues](https://github.com/Clozq/spendfuse/issues): Bug reports, feature requests, and "it saved my bill" stories for the Wall of Saved Bills.
+- [Security policy](https://github.com/Clozq/spendfuse/blob/main/SECURITY.md): How to privately report a safety or security bug in SpendFuse.

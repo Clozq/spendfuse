@@ -4,7 +4,7 @@ site_description: >-
   SpendFuse is an open-source AWS spending kill switch that detects runaway
   cloud spend in minutes and throttles or stops the resource causing it.
 site_author: CLozq
-repo_url: https://github.com/clozq/spendfuse
+repo_url: https://github.com/Clozq/spendfuse
 repo_name: clozq/spendfuse
 edit_uri: edit/main/docs/
 copyright: Apache-2.0 · SpendFuse by CLozq
@@ -27,10 +27,11 @@ theme:
 nav:
   - Home: index.md
   - Guides:
+      - What is a cloud kill switch?: what-is-a-cloud-kill-switch.md
       - Hard spending limit on AWS: aws-hard-spending-limit.md
       - Stop a runaway AWS bill: stop-runaway-aws-bill.md
       - Limit AI agent spending: ai-agent-budget.md
-  - SpendFuse vs AWS Budgets: comparison.md
+  - Comparisons: comparison.md
   - Safety model: safety.md
   - MCP server: mcp.md
   - FAQ: faq.md
@@ -47,4 +48,4 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/clozq/spendfuse
+      link: https://github.com/Clozq/spendfuse

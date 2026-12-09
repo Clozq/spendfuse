@@ -27,7 +27,7 @@ def _client(name: str):
     try:
         import boto3  # type: ignore[import-not-found]
     except ImportError as exc:
-        raise SystemExit("this command needs boto3: pip install 'spendfuse[aws]'") from exc
+        raise SystemExit("this command needs boto3: pip install boto3") from exc
     return boto3.client(name)
 
 

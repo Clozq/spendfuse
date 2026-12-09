@@ -1,6 +1,7 @@
 ---
 title: SpendFuse FAQ — AWS spending limits, runaway bills and AI agents
 description: Answers about SpendFuse, the open-source AWS kill switch. Does AWS have a spending cap, will SpendFuse delete anything, how fast it detects a runaway, cost, coverage.
+updated: 2026-12-10
 ---
 
 # SpendFuse FAQ

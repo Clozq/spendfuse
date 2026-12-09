@@ -1,6 +1,7 @@
 ---
 title: How to limit what an AI agent spends on AWS
 description: Token budgets don't stop an AI agent that provisions EC2 overnight. Cap AI agent cloud spending with a pre-spend MCP check and an automatic kill switch, using open-source SpendFuse.
+updated: 2026-12-10
 ---
 
 # How to limit what an AI agent spends on AWS

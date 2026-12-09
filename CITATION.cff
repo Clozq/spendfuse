@@ -9,7 +9,7 @@ authors:
   - name: CLozq
 version: 0.1.0
 license: Apache-2.0
-repository-code: "https://github.com/clozq/spendfuse"
+repository-code: "https://github.com/Clozq/spendfuse"
 url: "https://clozq.github.io/spendfuse/"
 keywords:
   - aws

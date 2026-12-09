@@ -4,7 +4,7 @@
 # Requires the GitHub CLI (gh), authenticated with admin rights on the repo.
 set -euo pipefail
 
-REPO="${1:-clozq/spendfuse}"
+REPO="${1:-Clozq/spendfuse}"
 DESCRIPTION="Open-source kill switch for your AWS bill: detects runaway cloud spend in minutes and stops it before the bill arrives. MCP budget check for AI agents."
 HOMEPAGE="https://clozq.github.io/spendfuse/"
 

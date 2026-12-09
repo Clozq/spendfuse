@@ -1,0 +1,437 @@
+# SpendFuse — full documentation
+
+> SpendFuse is an open-source AWS spending kill switch that detects runaway cloud spend in minutes and throttles or stops the resource causing it.
+
+Source: https://clozq.github.io/spendfuse/ · Repository: https://github.com/Clozq/spendfuse · License: Apache-2.0
+
+---
+
+URL: https://clozq.github.io/spendfuse/
+
+# SpendFuse: an open-source kill switch for your AWS bill
+
+**SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud spend within minutes and automatically throttles or stops the resource causing it, before the bill arrives.** It runs in your own AWS account, starts in dry-run mode, and stops resources without ever deleting them.
+
+## What problem does SpendFuse solve?
+
+Most AWS accounts have no hard spending cap, and AWS Budgets alerts rely on billing data that lags by hours. A Lambda function stuck in a retry loop, a forgotten GPU instance, or an AI agent provisioning infrastructure overnight can spend thousands of dollars before any alert fires. SpendFuse watches usage metrics instead, which lag by minutes, and acts on the runaway resource directly.
+
+## Key facts
+
+| | |
+|---|---|
+| License | Apache-2.0 |
+| Cloud | AWS (GCP and Azure on the roadmap) |
+| Runs as | One Lambda function every 5 minutes, in your account |
+| Detection | Velocity cap ($/hour) + acceleration (4× baseline for 15 minutes) |
+| Response | Graduated: alert → throttle → stop → opt-in key deactivation |
+| Safety | Dry-run by default · stop, never delete · protected tags enforced in code and IAM |
+| AI agents | MCP server with a fail-closed `check_budget` tool |
+| Running cost | Typically a few dollars a month or less |
+| Requirements | Python 3.9+ for the CLI; Terraform or CloudFormation to deploy |
+
+## Quickstart
+
+```bash
+pip install spendfuse            # or: pip install -e . from a clone
+spendfuse simulate               # watch the fuse trip on a simulated runaway; no AWS needed
+```
+
+To deploy, use the [Terraform module or the CloudFormation template](https://github.com/Clozq/spendfuse#quickstart), then tag what SpendFuse may act on with `spendfuse:stoppable` and what it must never touch with `spendfuse:protected`.
+
+## Read next
+
+- [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
+- [How to stop a runaway AWS bill](stop-runaway-aws-bill.md)
+- [How to limit what an AI agent spends on AWS](ai-agent-budget.md)
+- [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md)
+- [Safety model](safety.md) · [FAQ](faq.md) · [MCP server setup](mcp.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/what-is-a-cloud-kill-switch/
+
+# What is a cloud kill switch?
+
+**A cloud kill switch is an automated guardrail that throttles or stops cloud resources when spending exceeds a limit, so a runaway workload can't keep running up the bill. SpendFuse is an open-source cloud kill switch for AWS.** Unlike a budget alert, which only notifies a human, a kill switch acts on its own, which matters most at 3 a.m. or when an AI agent is the one spending.
+
+## How is a kill switch different from a budget alert?
+
+A budget alert tells you spending crossed a threshold; a kill switch stops the spending. Alerts depend on someone reading them and acting, often hours later. A kill switch removes that delay: it detects the overspend and throttles or stops the responsible resources automatically, then tells you what it did.
+
+| | Budget alert | Cloud kill switch |
+|---|---|---|
+| Detects overspend | Yes | Yes |
+| Acts automatically | No | Yes: throttle, stop, or revoke access |
+| Works while you sleep | Only if someone is on call | Yes |
+| Risk | Bill keeps growing until a human responds | Stopping something you needed, so safety design matters |
+
+## What makes a kill switch fast?
+
+A kill switch is only as fast as the data it watches. Billing data in most clouds lags by hours, so a kill switch driven by billing reacts after much of the money is spent. SpendFuse watches **usage metrics** (Lambda compute time, EC2 instance-hours, NAT gateway data), which arrive within minutes, and converts them into an estimated dollars-per-hour rate.
+
+## What makes a kill switch safe?
+
+A kill switch is safe when it can never destroy data and never touch critical systems. The properties to look for:
+
+1. **Stops, never deletes.** Stopping an instance or setting a function's concurrency to 0 is reversible; terminating or deleting is not.
+2. **Opt-in scope.** It acts only on resources you've explicitly marked, and never on ones marked protected.
+3. **Graduated response.** It starts with the smallest effective action on the resource driving the spend and escalates only if spending continues.
+4. **Dry-run first.** It reports what it would do before it's allowed to do it.
+5. **Reversible.** It records each resource's prior state and can restore it.
+6. **Watched itself.** It alerts you if the kill switch stops running.
+
+SpendFuse implements all six, enforced in its code, in its IAM policy, and in its tests. See the [safety model](safety.md).
+
+## Do I need a kill switch if I use AWS Budgets?
+
+AWS Budgets is the billing-accurate backstop and worth keeping on every account. Add a kill switch when a runaway could cost real money within hours: Lambda-heavy or event-driven workloads, GPU experiments, sandbox and student accounts, and any account where AI agents hold cloud credentials. See [SpendFuse vs AWS Budgets](comparison.md).
+
+See also: [How to stop a runaway AWS bill](stop-runaway-aws-bill.md) · [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/aws-hard-spending-limit/
+
+# How to set a hard spending limit on AWS
+
+**For most accounts, AWS has no built-in hard spending limit that stops charges as they happen.** You can approximate one by combining an alerting layer (AWS Budgets) with an automatic response layer. SpendFuse is an open-source tool that provides that response layer, with detection in minutes.
+
+## Does AWS have a hard spending cap?
+
+AWS offers three related features, and none of them is a real-time hard cap for every account (as of December 2026):
+
+- **AWS Budgets** sends an alert when actual or forecast spend crosses a threshold. It relies on billing data that updates a few times a day, so alerts can arrive hours after a spike begins.
+- **AWS Budgets actions** can automatically apply an IAM policy or service control policy, or stop specific EC2 and RDS instances, when a budget threshold is crossed. They act on the same delayed billing data.
+- **AWS Spend Limits**, introduced in 2026, pauses a project when it reaches a monthly cap. It was reported to be in limited rollout as of December 2026. Check AWS's documentation for current availability on your account.
+
+## Why billing-based limits are too slow for a runaway
+
+A billing-based limit only sees costs after AWS has processed them. If a Lambda function enters a retry loop at 2 a.m. and spends $50 an hour, a budget that refreshes a few times a day may not notice until morning. A hard limit that protects you from a runaway has to watch **usage**, which is visible within minutes.
+
+## How to add a minutes-fast spending limit with SpendFuse
+
+1. **Deploy SpendFuse** with the Terraform module or the CloudFormation template. It's one Lambda function that runs every 5 minutes in your account.
+2. **Set two limits** in `spendfuse.yml`: `hourly_velocity_cap`, the estimated $/hour that trips the fuse, and `monthly_cap`, the month-to-date total from Cost Explorer.
+3. **Tag resources**: `spendfuse:stoppable` on what may be throttled or stopped, and `spendfuse:protected` on anything that must never be touched.
+4. **Run in dry-run for a week.** SpendFuse reports what it *would* have done without changing anything.
+5. **Switch to enforce.** From then on, SpendFuse throttles or stops the runaway resource within minutes, escalating only if spend continues.
+
+```yaml
+budget:
+  monthly_cap: 200          # USD, checked against Cost Explorer every 6 hours
+  hourly_velocity_cap: 5    # USD/hour, estimated from usage metrics every 5 minutes
+  acceleration: 4x/15m      # trip when a service runs 4x its baseline for 15 minutes
+response:
+  mode: dry-run             # switch to enforce when the reports look right
+```
+
+## Should I still use AWS Budgets?
+
+Yes. Keep AWS Budgets as the billing-accurate backstop and alerting layer. SpendFuse is the fast-acting layer in front of it: its rates are estimates from usage metrics, while Budgets and Cost Explorer are authoritative for the final bill.
+
+See also: [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/stop-runaway-aws-bill/
+
+# How to stop a runaway AWS bill
+
+**To stop a runaway AWS bill, find the resource driving the spend and throttle or stop it. Lambda's reserved concurrency set to 0 halts a function instantly, and an EC2 stop (not terminate) halts compute charges.** SpendFuse automates both: it spots the runaway from usage metrics within minutes and acts only on the offending resource.
+
+## If your bill is running away right now
+
+1. **Find the service.** Open Cost Explorer, group by service, granularity Daily or Hourly, and look at the last 24 hours.
+2. **Lambda loop:** set reserved concurrency to 0 with `aws lambda put-function-concurrency --function-name NAME --reserved-concurrent-executions 0`. This stops new invocations immediately and is fully reversible.
+3. **EC2 or GPU instances:** `aws ec2 stop-instances --instance-ids i-...`. Stopping ends compute charges and keeps the disk. Don't terminate in a panic.
+4. **Auto Scaling group:** set min and desired capacity to 0, or the group will replace stopped instances.
+5. **NAT gateway data:** find the traffic source in VPC Flow Logs. NAT charges per gigabyte processed, so a chatty service behind a NAT can be expensive.
+6. **Compromised keys** (unknown resources appearing): deactivate the IAM access key, then contact AWS Support.
+
+## The most common runaway patterns
+
+| Pattern | Why it runs away | What SpendFuse does |
+|---|---|---|
+| Lambda retry or recursive loop | Each failure triggers more invocations | Sets the function's reserved concurrency to 0 |
+| Forgotten GPU instance | Billed every hour it runs, used or not | Stops the instance (never terminates) |
+| Auto Scaling group spiral | Scales out on a bad metric | Scales the group to 0 |
+| NAT gateway data transfer | Per-GB charge on heavy traffic | Alerts with the gateway and estimated $/hour |
+| AI agent provisioning overnight | No human in the loop | Throttles or stops, and denies new spend over MCP |
+
+## How SpendFuse catches a runaway early
+
+SpendFuse learns each service's normal spend rate and trips when a service runs at **4× its baseline for 15 minutes**, or when the total estimated rate crosses your **$/hour cap**. In the bundled simulation, SpendFuse trips 25 minutes after a Lambda loop starts compounding. Its first response targets only the offending resource. If spend continues, SpendFuse escalates one level at a time.
+
+```bash
+pip install spendfuse && spendfuse simulate   # see it happen, no AWS account needed
+```
+
+## After the incident
+
+- `spendfuse restore --table spendfuse-state --preview` lists every change SpendFuse made; drop `--preview` to undo them.
+- `spendfuse rearm --table spendfuse-state` resets the fuse once you've fixed the cause.
+
+See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Safety model](safety.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/ai-agent-budget/
+
+# How to limit what an AI agent spends on AWS
+
+**To limit what an AI agent spends on AWS, combine two controls: a pre-spend check the agent must call before provisioning, and an automatic kill switch for when it doesn't.** SpendFuse provides both: an MCP server with a fail-closed `check_budget` tool, and a fuse that throttles, stops, or deactivates the agent's access keys when spend runs away.
+
+## Why token budgets aren't enough
+
+LLM token budgets cap what the *model* costs. They don't cap what the agent *does*. An agent with AWS credentials can launch GPU instances, scale clusters, or start data transfers that cost far more than its tokens. That infrastructure spend is what SpendFuse controls.
+
+## Control 1: the agent asks before it spends (MCP)
+
+SpendFuse's MCP server gives the agent a `check_budget` tool. The agent passes its estimated added cost per hour and a short purpose. SpendFuse answers from live fuse status:
+
+| Decision | When |
+|---|---|
+| `allow` | The projected rate and monthly total are comfortably under the caps |
+| `allow_with_warning` | Above 80% of a cap, or the fuse is running with partial visibility |
+| `deny` | Would cross a cap, the fuse has tripped, or the status is missing or stale |
+
+The server **fails closed**: if it can't confirm the budget is healthy, the answer is `deny`. Every decision is written to an audit ledger. Setup: [MCP server](mcp.md).
+
+## Control 2: the fuse stops what the agent started
+
+Agents don't always follow instructions. SpendFuse watches usage metrics every 5 minutes regardless of what the agent claims. When spend runs away, it throttles or stops tagged resources. With the opt-in **break-glass** level, it deactivates the agent's own IAM access key:
+
+```yaml
+response:
+  ladder: [alert, throttle, stop, break_glass]
+  break_glass: true
+  break_glass_keys: ["AKIA...AGENTKEY"]   # only the keys listed here, never others
+```
+
+## Keep the agent from turning off its own guardrail
+
+Give the agent only the **read-only** status policy that the SpendFuse deployment outputs (`dynamodb:Query` on the state table). An agent that could write to the table could re-arm a tripped fuse. Re-arming is a human action: `spendfuse rearm`.
+
+## Instructions to give your agent
+
+> Before creating or scaling any paid cloud resource, call `check_budget` with your best estimate of the added $/hour. If the decision is `deny`, do not proceed. Report the reasons to the user.
+
+See also: [MCP server setup](mcp.md) · [Safety model](safety.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/comparison/
+
+# SpendFuse vs AWS Budgets vs AWS Spend Limits
+
+**The main difference is detection speed. AWS Budgets, AWS Spend Limits and AWS Cost Anomaly Detection act on billing data, which lags by hours. SpendFuse acts on usage metrics, which lag by minutes.** SpendFuse is designed to complement AWS Budgets, not replace it.
+
+## Side-by-side (as of December 2026)
+
+| | AWS Budgets alerts | AWS Budgets actions | AWS Spend Limits | **SpendFuse** |
+|---|---|---|---|---|
+| What it watches | Billing data | Billing data | Billing data | **Usage metrics** + billing data |
+| How fresh | Updates a few times a day | Same | Billing-based | **Every 5 minutes** |
+| Catches a sudden spike | After billing updates | After billing updates | At the monthly cap | **Rate and acceleration triggers** |
+| Automatic response | — (alert only) | IAM/SCP policy, stop EC2/RDS | Pause the project | **Graduated:** throttle Lambda/ASG, stop EC2, opt-in key deactivation |
+| Targets the runaway resource | — | Instances you pre-select | Whole project | **Offending resource first**, then widens if spend continues |
+| Reversible | — | Yes | Resume the project | **`spendfuse restore`** puts back the exact prior state |
+| Availability | All accounts | All accounts | Limited rollout | **Any account** |
+| AI agent pre-spend check | — | — | — | **MCP `check_budget`** |
+| Open source | — | — | — | **Apache-2.0** |
+| Cost | Free tier, then per budget | Per budget | Check AWS pricing | A few dollars a month in your account |
+
+AWS feature details change quickly. Confirm current behavior in AWS's documentation before you rely on this table.
+
+## SpendFuse vs AWS Cost Anomaly Detection
+
+**AWS Cost Anomaly Detection finds unusual spending and alerts you; SpendFuse stops it.** Cost Anomaly Detection uses machine learning on billing data and evaluates spend a few times a day, so it's good at spotting unexpected patterns, but it takes no action on its own. SpendFuse evaluates usage every 5 minutes and throttles or stops the offending resource. They work well together: anomaly detection for broad visibility, SpendFuse for the fast automatic response.
+
+## SpendFuse vs aws-nuke
+
+**aws-nuke deletes resources; SpendFuse never deletes anything.** aws-nuke is an open-source tool built to remove all resources from an AWS account, which suits tearing down a sandbox you're finished with. It's a dangerous response to a runaway bill in an account you still need. SpendFuse stops only the runaway, only on tagged resources, and `spendfuse restore` puts everything back as it was.
+
+| | aws-nuke | SpendFuse |
+|---|---|---|
+| What it does | Deletes every resource it's allowed to (minus a filter list) | Throttles or stops the runaway resource |
+| Reversible | No: deleted data is gone | Yes: `spendfuse restore` |
+| Runs | Manually, when you invoke it | Automatically, every 5 minutes |
+| Best for | Wiping a throwaway account | Protecting an account you're still using |
+
+## When to use which
+
+- **Use AWS Budgets on every account.** It's the billing-accurate alert and backstop.
+- **Use AWS Spend Limits if it's available on your account** and a project-level pause at a monthly cap fits your workload.
+- **Add SpendFuse** when a runaway could cost real money in hours, not days: Lambda-heavy workloads, GPU experiments, sandbox and hackathon accounts, or any account where AI agents hold credentials.
+
+## What SpendFuse doesn't do
+
+- SpendFuse's rates are **estimates** from usage metrics and a price map. Billing data stays authoritative.
+- SpendFuse 0.1 measures Lambda, EC2 and NAT gateway spend directly. Other services are covered by its slower Cost Explorer check.
+- SpendFuse doesn't optimize costs (rightsizing, Savings Plans). It's a safety guardrail, not a FinOps dashboard.
+
+See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/safety/
+
+# SpendFuse safety model
+
+**SpendFuse cannot delete or terminate anything, and it cannot touch a resource tagged `spendfuse:protected`. Both guarantees are enforced independently in code, in IAM, and in tests.** A kill switch is only useful if you trust it, so this page lists every guard.
+
+## The guarantees
+
+| Guarantee | Enforced in code | Enforced in IAM | Tested |
+|---|---|---|---|
+| Never deletes or terminates | A frozen allow-list of AWS calls; destructive verbs are refused | Delete/terminate permissions aren't granted | ✅ |
+| Dry-run changes nothing | The call gate refuses every mutating call in dry-run | — | ✅ |
+| Protected resources are untouched | Checked at discovery and again before every call | Explicit `Deny` on resources tagged `spendfuse:protected` | ✅ |
+| Only tagged resources are acted on | Untagged targets are refused | Changes allowed only with the `spendfuse:stoppable` tag | ✅ |
+| Every action is reversible | Prior state recorded; `spendfuse restore` | — | ✅ |
+| Never acts twice on a resource per incident | Already-acted resources are excluded from escalation | — | ✅ |
+| Break-glass only when opted in | Requires `break_glass: true` **and** an explicit key list | `iam:UpdateAccessKey` granted only when enabled | ✅ |
+
+The one reviewed exception is `lambda:DeleteFunctionConcurrency`. It removes a *concurrency setting* SpendFuse added, which is how a throttled function returns to normal. It deletes no resource or data.
+
+## The fuse is latched
+
+Once tripped, SpendFuse stays tripped. The MCP server keeps denying new agent spend until a human runs `spendfuse rearm`. Re-arming doesn't undo actions; `spendfuse restore` does, and `--preview` shows what it would change first.
+
+## Dead-man's switch
+
+A guardrail that silently stopped is worse than none. Both deployments create CloudWatch alarms that notify you when:
+
+- the SpendFuse function **errors**,
+- the SpendFuse function **hasn't run for 15 minutes** (missing data counts as an alarm),
+- SpendFuse is running **degraded**: a collector, notifier or Cost Explorer call is failing, so it has partial visibility.
+
+## Graduated, never binary
+
+A fresh trip starts at the lowest acting rung and targets only the resources driving the spend. SpendFuse escalates one rung at a time, every 10 minutes, and only while spend continues. Only an extreme spike (3× the hourly cap) or a breached monthly cap goes straight to the top rung.
+
+## Report a safety bug
+
+Safety bugs are security bugs. Report them privately; see [SECURITY.md](https://github.com/Clozq/spendfuse/blob/main/SECURITY.md).
+
+---
+
+URL: https://clozq.github.io/spendfuse/mcp/
+
+# SpendFuse MCP server: a budget check for AI agents
+
+**The SpendFuse MCP server gives AI agents a `check_budget` tool to call before they provision paid AWS resources.** It answers `allow`, `allow_with_warning`, or `deny` from the live fuse status, and denies whenever it can't confirm the budget is healthy.
+
+## Tools
+
+| Tool | Input | Output |
+|---|---|---|
+| `check_budget` | `estimated_usd_per_hour` (number), `purpose` (string), `estimated_hours` (optional, default 1) | `allow` · `allow_with_warning` · `deny`, with reasons and the projected rate |
+| `fuse_status` | — | Current estimated $/hr, caps, month-to-date, and whether the fuse has tripped |
+
+### Decision rules
+
+1. Status missing → **deny** (fail closed: is SpendFuse running?)
+2. Status older than 15 minutes → **deny** (it won't guess)
+3. Fuse tripped → **deny** until a human runs `spendfuse rearm`
+4. Current rate + estimate ≥ velocity cap → **deny** (this action would trip the fuse)
+5. Month-to-date + estimate × hours ≥ monthly cap → **deny**
+6. Either projection ≥ 80% of its cap, or the fuse is degraded (partial visibility) → **allow_with_warning**
+7. Otherwise → **allow**
+
+Every decision is appended to the `--ledger` file as JSONL, which gives you an audit trail of what your agents asked for and why.
+
+## Setup
+
+**Claude Code**
+
+```bash
+claude mcp add spendfuse -- spendfuse mcp --status-table spendfuse-state --ledger ~/.spendfuse/decisions.jsonl
+```
+
+**Cursor / any stdio MCP client** (`mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "spendfuse": {
+      "command": "spendfuse",
+      "args": ["mcp", "--status-table", "spendfuse-state", "--ledger", "decisions.jsonl"]
+    }
+  }
+}
+```
+
+## Try it without AWS
+
+```bash
+spendfuse simulate --status-out status.json   # trips the fuse, writes status
+spendfuse mcp --status-file status.json       # now any check_budget call is denied
+```
+
+## Live status from a deployed fuse
+
+Point the server at the deployed fuse's DynamoDB state table (the `state_table` output of Terraform, or `StateTable` in CloudFormation):
+
+```bash
+spendfuse mcp --status-table spendfuse-state --ledger ~/.spendfuse/decisions.jsonl
+```
+
+Give the agent's AWS role **only** the read-only policy the deployment outputs (`agent_status_reader_policy_arn` / `AgentStatusReaderPolicyArn`), which grants `dynamodb:Query` on that one table. An agent that could write to the table could re-arm a tripped fuse itself. If the table can't be read, `check_budget` denies (fail closed).
+
+For local demos, `--status-file` reads a JSON snapshot, such as the simulator's `--status-out`.
+
+## Tell your agent to use it
+
+Add to your agent's instructions:
+
+> Before creating or scaling any paid cloud resource, call `check_budget` with your best estimate of the added $/hour. If the decision is `deny`, do not proceed. Report the reasons to the user.
+
+---
+
+URL: https://clozq.github.io/spendfuse/faq/
+
+# SpendFuse FAQ
+
+**SpendFuse stops runaway AWS bills within minutes, never deletes anything, and costs a few dollars a month or less to run.** Short answers to the most common questions follow.
+
+## What is SpendFuse?
+
+SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud spend within minutes from usage metrics and automatically throttles or stops the resource causing it. It runs as one Lambda function in your own AWS account, starts in dry-run mode, and is licensed under Apache-2.0.
+
+## Does AWS have a hard spending limit?
+
+Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, introduced in 2026, pauses a project at a monthly cap but was in limited rollout as of December 2026. SpendFuse adds a minutes-fast cap to any account.
+
+## Will SpendFuse delete my resources or data?
+
+No. SpendFuse never deletes or terminates anything. Its code refuses destructive AWS calls, and its IAM policy doesn't grant them. It only throttles and stops resources tagged `spendfuse:stoppable`, records their prior state, and `spendfuse restore` undoes every action.
+
+## How fast does SpendFuse detect a runaway?
+
+In the bundled simulation, SpendFuse trips 25 minutes after a Lambda loop starts compounding, and within 55 minutes on a slow ramp that grows 15% every 5 minutes. Real-world detection also depends on CloudWatch metric delivery, which typically adds a few minutes.
+
+## How much does SpendFuse cost to run?
+
+Usually a few dollars a month or less. SpendFuse is one Lambda function running every 5 minutes, a pay-per-request DynamoDB table, CloudWatch metric reads, and a Cost Explorer query every 6 hours. At $0.01 per request, those queries cost about $1.20 a month.
+
+## Which AWS services does SpendFuse cover?
+
+SpendFuse 0.1 measures Lambda, EC2 and NAT gateway spend directly. It can throttle Lambda functions and Auto Scaling groups and stop EC2 instances. Its Cost Explorer monthly check covers every service. Collectors for SageMaker, RDS and Bedrock are on the roadmap.
+
+## Can SpendFuse stop an AI agent from overspending?
+
+Yes. An AI agent can call SpendFuse's MCP tool `check_budget` before provisioning; it fails closed, so it denies whenever the budget can't be confirmed healthy. If the agent overspends anyway, SpendFuse throttles or stops the resources. With opt-in break-glass, it deactivates the agent's IAM access key.
+
+## What happens if SpendFuse itself breaks?
+
+SpendFuse deploys CloudWatch alarms that notify you if its function errors, stops running for 15 minutes, or runs with partial visibility. One failing collector or notification channel doesn't stop the others.
+
+## Does SpendFuse work with GCP or Azure?
+
+Not yet. SpendFuse 0.1 supports AWS only. GCP and Azure adapters are on the roadmap.
+
+## Is SpendFuse a replacement for AWS Budgets?
+
+No. SpendFuse complements AWS Budgets. Keep Budgets as the billing-accurate alert and backstop; SpendFuse is the fast-acting layer that responds within minutes. See [the comparison](comparison.md).

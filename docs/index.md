@@ -1,6 +1,7 @@
 ---
 title: SpendFuse — open-source kill switch for your AWS bill
 description: SpendFuse detects runaway AWS spend in minutes and throttles or stops the resource causing it before the bill arrives. Open source, runs in your account, never deletes.
+updated: 2026-12-10
 ---
 
 # SpendFuse: an open-source kill switch for your AWS bill
@@ -32,7 +33,7 @@ pip install spendfuse            # or: pip install -e . from a clone
 spendfuse simulate               # watch the fuse trip on a simulated runaway; no AWS needed
 ```
 
-To deploy, use the [Terraform module or the CloudFormation template](https://github.com/clozq/spendfuse#quickstart), then tag what SpendFuse may act on with `spendfuse:stoppable` and what it must never touch with `spendfuse:protected`.
+To deploy, use the [Terraform module or the CloudFormation template](https://github.com/Clozq/spendfuse#quickstart), then tag what SpendFuse may act on with `spendfuse:stoppable` and what it must never touch with `spendfuse:protected`.
 
 ## Read next
 

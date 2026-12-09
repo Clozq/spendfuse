@@ -135,6 +135,8 @@ Not yet. SpendFuse 0.1 is AWS-only. GCP and Azure adapters are on the roadmap.
 
 GCP adapter · Azure adapter · more collectors (SageMaker, RDS, Bedrock) · price-map auto-refresh from the AWS Price List API · integrations with LLM token guards.
 
+<!-- mcp-name: io.github.Clozq/spendfuse -->
+
 ## License
 
-SpendFuse is licensed under Apache-2.0 and built by [CLozq](https://github.com/clozq). If you use SpendFuse in research or writing, see [CITATION.cff](CITATION.cff).
+SpendFuse is licensed under Apache-2.0 and built by [CLozq](https://github.com/Clozq). If you use SpendFuse in research or writing, see [CITATION.cff](CITATION.cff).

@@ -2,6 +2,23 @@
 
 {% block extrahead %}
   {{ super() }}
+  {% set sf_title = (page.meta.title if page and page.meta and page.meta.title else config.site_name) %}
+  {% set sf_desc = (page.meta.description if page and page.meta and page.meta.description else config.site_description) %}
+  {% set sf_url = (page.canonical_url if page and page.canonical_url else config.site_url) %}
+  {% set sf_image = config.site_url ~ "assets/social.png" %}
+  <meta property="og:type" content="{{ 'website' if page and page.is_homepage else 'article' }}">
+  <meta property="og:site_name" content="SpendFuse">
+  <meta property="og:title" content="{{ sf_title }}">
+  <meta property="og:description" content="{{ sf_desc }}">
+  <meta property="og:url" content="{{ sf_url }}">
+  <meta property="og:image" content="{{ sf_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="SpendFuse: the open-source kill switch for your AWS bill">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ sf_title }}">
+  <meta name="twitter:description" content="{{ sf_desc }}">
+  <meta name="twitter:image" content="{{ sf_image }}">
   {% if page and page.is_homepage %}
   <script type="application/ld+json">
   {
@@ -13,8 +30,9 @@
     "applicationSubCategory": "Cloud cost control",
     "operatingSystem": "AWS Lambda; macOS; Linux; Windows",
     "url": "https://clozq.github.io/spendfuse/",
-    "downloadUrl": "https://github.com/clozq/spendfuse",
-    "codeRepository": "https://github.com/clozq/spendfuse",
+    "image": "https://clozq.github.io/spendfuse/assets/social.png",
+    "downloadUrl": "https://github.com/Clozq/spendfuse",
+    "codeRepository": "https://github.com/Clozq/spendfuse",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "softwareVersion": "0.1.0",
     "programmingLanguage": "Python",
@@ -22,10 +40,24 @@
     "author": {
       "@type": "Organization",
       "name": "CLozq",
-      "url": "https://github.com/clozq",
-      "sameAs": ["https://github.com/clozq"]
+      "url": "https://github.com/Clozq",
+      "sameAs": ["https://github.com/Clozq", "https://pypi.org/project/spendfuse/"]
     },
     "keywords": "AWS spending limit, AWS billing cap, runaway AWS bill, kill switch, cost control, AI agent budget, MCP"
+  }
+  </script>
+  {% elif page and page.meta and page.meta.updated %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": {{ sf_title | tojson }},
+    "description": {{ sf_desc | tojson }},
+    "url": {{ sf_url | tojson }},
+    "image": {{ sf_image | tojson }},
+    "dateModified": {{ page.meta.updated | string | tojson }},
+    "about": { "@type": "SoftwareApplication", "name": "SpendFuse", "url": "https://clozq.github.io/spendfuse/" },
+    "publisher": { "@type": "Organization", "name": "CLozq", "url": "https://github.com/Clozq" }
   }
   </script>
   {% endif %}

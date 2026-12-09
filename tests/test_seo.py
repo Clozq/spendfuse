@@ -57,8 +57,27 @@ def test_llms_txt_docs_links_point_at_real_pages():
         if not url.startswith(SITE):
             continue
         slug = url[len(SITE):].strip("/")
+        if slug.endswith(".txt"):
+            assert os.path.exists(os.path.join(DOCS, slug)), f"llms.txt links to missing file: {url}"
+            continue
         page = "index.md" if slug == "" else f"{slug}.md"
         assert page in DOC_PAGES, f"llms.txt links to missing page: {url}"
+
+
+def test_llms_txt_lists_every_docs_page():
+    urls = {url for _, url, _ in llms_entries(read("llms.txt"))}
+    for page in DOC_PAGES:
+        slug = page[:-3]
+        url = SITE if slug == "index" else f"{SITE}{slug}/"
+        assert url in urls, f"llms.txt is missing {url}"
+
+
+def test_llms_full_txt_is_fresh():
+    import runpy
+    build = runpy.run_path(os.path.join(ROOT, "scripts", "build_llms_full.py"))
+    assert read("docs", "llms-full.txt") == build["render"](), \
+        "stale: run python scripts/build_llms_full.py"
+    assert "<script" not in read("docs", "llms-full.txt")
 
 
 # ---------------------------------------------------------------- docs site
@@ -125,6 +144,29 @@ def test_faq_jsonld_matches_visible_answers():
         assert q["acceptedAnswer"]["text"] in visible, q["name"]
 
 
+def test_every_page_has_a_freshness_date():
+    import datetime as dt
+    for page in DOC_PAGES:
+        updated = front_matter(read("docs", page)).get("updated")
+        assert isinstance(updated, dt.date), f"{page}: add 'updated: YYYY-MM-DD' to front matter"
+
+
+def test_social_preview_image_is_1280x640_png():
+    with open(os.path.join(DOCS, "assets", "social.png"), "rb") as fh:
+        head = fh.read(24)
+    assert head[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    assert (width, height) == (1280, 640)
+
+
+def test_social_and_article_tags_in_theme():
+    html = read("overrides", "main.html")
+    for tag in ('property="og:title"', 'property="og:description"', 'property="og:image"',
+                'property="og:url"', 'name="twitter:card"', '"TechArticle"', '"dateModified"'):
+        assert tag in html, tag
+    assert 'assets/social.png' in html
+
+
 def test_software_jsonld_is_valid_json():
     html = read("overrides", "main.html")
     blob = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
@@ -153,6 +195,33 @@ def test_versions_agree():
     assert f'version = "{__version__}"' in read("pyproject.toml")
     assert f"version: {__version__}" in read("CITATION.cff")
     assert f'"softwareVersion": "{__version__}"' in read("overrides", "main.html")
+
+
+def test_mcp_registry_server_json():
+    from spendfuse import __version__, cli
+    srv = json.loads(read("server.json"))
+    assert srv["$schema"].endswith("/server.schema.json")
+    assert re.fullmatch(r"[a-zA-Z0-9.-]+/[a-zA-Z0-9._-]+", srv["name"])
+    assert len(srv["description"]) <= 100
+    assert srv["version"] == __version__
+    [pkg] = srv["packages"]
+    assert pkg["registryType"] == "pypi" and pkg["identifier"] == "spendfuse"
+    assert pkg["version"] == __version__ and pkg["transport"] == {"type": "stdio"}
+    # PyPI ownership marker must match the server name exactly
+    assert f"<!-- mcp-name: {srv['name']} -->" in read("README.md")
+    # the declared arguments are ones the real CLI accepts
+    args = [a["value"] if a["type"] == "positional" else a["name"] for a in pkg["packageArguments"]]
+    assert args[0] == "mcp"
+    src = read("spendfuse", "cli.py")
+    for flag in args[1:]:
+        assert f'"{flag}"' in src, flag
+    assert cli.main  # entry point that uvx runs
+
+
+def test_boto3_is_a_core_dependency():
+    """uvx installs only core deps; the MCP server needs boto3 for --status-table."""
+    deps = re.search(r"^dependencies = \[(.*?)\]", read("pyproject.toml"), re.M).group(1)
+    assert "boto3" in deps
 
 
 def test_github_metadata_limits():

@@ -1,11 +1,12 @@
 ---
-title: SpendFuse vs AWS Budgets vs AWS Spend Limits
-description: How the open-source SpendFuse kill switch compares to AWS Budgets, Budget actions and AWS Spend Limits on detection speed, response, availability and AI-agent support.
+title: SpendFuse vs AWS Budgets, Spend Limits, Cost Anomaly Detection and aws-nuke
+description: How the open-source SpendFuse kill switch compares to AWS Budgets, Budget actions, Spend Limits, Cost Anomaly Detection and aws-nuke on speed, response and safety.
+updated: 2026-12-10
 ---
 
 # SpendFuse vs AWS Budgets vs AWS Spend Limits
 
-**The main difference is detection speed. AWS Budgets and AWS Spend Limits act on billing data, which lags by hours. SpendFuse acts on usage metrics, which lag by minutes.** SpendFuse is designed to complement AWS Budgets, not replace it.
+**The main difference is detection speed. AWS Budgets, AWS Spend Limits and AWS Cost Anomaly Detection act on billing data, which lags by hours. SpendFuse acts on usage metrics, which lag by minutes.** SpendFuse is designed to complement AWS Budgets, not replace it.
 
 ## Side-by-side (as of December 2026)
 
@@ -23,6 +24,21 @@ description: How the open-source SpendFuse kill switch compares to AWS Budgets, 
 | Cost | Free tier, then per budget | Per budget | Check AWS pricing | A few dollars a month in your account |
 
 AWS feature details change quickly. Confirm current behavior in AWS's documentation before you rely on this table.
+
+## SpendFuse vs AWS Cost Anomaly Detection
+
+**AWS Cost Anomaly Detection finds unusual spending and alerts you; SpendFuse stops it.** Cost Anomaly Detection uses machine learning on billing data and evaluates spend a few times a day, so it's good at spotting unexpected patterns, but it takes no action on its own. SpendFuse evaluates usage every 5 minutes and throttles or stops the offending resource. They work well together: anomaly detection for broad visibility, SpendFuse for the fast automatic response.
+
+## SpendFuse vs aws-nuke
+
+**aws-nuke deletes resources; SpendFuse never deletes anything.** aws-nuke is an open-source tool built to remove all resources from an AWS account, which suits tearing down a sandbox you're finished with. It's a dangerous response to a runaway bill in an account you still need. SpendFuse stops only the runaway, only on tagged resources, and `spendfuse restore` puts everything back as it was.
+
+| | aws-nuke | SpendFuse |
+|---|---|---|
+| What it does | Deletes every resource it's allowed to (minus a filter list) | Throttles or stops the runaway resource |
+| Reversible | No: deleted data is gone | Yes: `spendfuse restore` |
+| Runs | Manually, when you invoke it | Automatically, every 5 minutes |
+| Best for | Wiping a throwaway account | Protecting an account you're still using |
 
 ## When to use which
 

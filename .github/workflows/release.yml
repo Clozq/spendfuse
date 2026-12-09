@@ -1,0 +1,61 @@
+name: release
+
+# Tag a version (git tag v0.1.0 && git push --tags) to publish to PyPI and
+# then list the MCP server in the official MCP Registry.
+#
+# One-time setup:
+#   1. PyPI: add a "trusted publisher" for project spendfuse
+#      (owner Clozq, repo spendfuse, workflow release.yml, environment pypi).
+#   2. GitHub: create an environment named "pypi" (Settings -> Environments).
+# The MCP Registry step authenticates with GitHub OIDC, which is the method
+# that works for an org namespace (io.github.Clozq/*).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Versions agree (tag, pyproject, server.json)
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          python - "$TAG" <<'EOF'
+          import json, sys, tomllib
+          tag = sys.argv[1]
+          py = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          srv = json.load(open("server.json"))
+          found = {py, srv["version"], srv["packages"][0]["version"]}
+          assert found == {tag}, f"tag {tag} vs pyproject/server.json {found}"
+          EOF
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  mcp-registry:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

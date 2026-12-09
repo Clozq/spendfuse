@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Clozq/spendfuse",
+  "title": "SpendFuse",
+  "description": "Budget check for AI agents: fail-closed allow/deny before provisioning paid AWS resources.",
+  "version": "0.1.0",
+  "websiteUrl": "https://clozq.github.io/spendfuse/mcp/",
+  "repository": {
+    "url": "https://github.com/Clozq/spendfuse",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "spendfuse",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" },
+        {
+          "type": "named",
+          "name": "--status-table",
+          "description": "DynamoDB state table of your deployed SpendFuse fuse (Terraform output state_table). The AWS role needs only dynamodb:Query on it.",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--ledger",
+          "description": "Optional JSONL file that records every budget decision for audit.",
+          "format": "filepath",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 ---
 title: SpendFuse safety model — stop, never delete
 description: How SpendFuse guarantees it cannot delete resources or touch protected ones, with guards in code, IAM and tests, plus a dead-man's switch if the fuse itself stops running.
+updated: 2026-12-10
 ---
 
 # SpendFuse safety model
@@ -39,4 +40,4 @@ A fresh trip starts at the lowest acting rung and targets only the resources dri
 
 ## Report a safety bug
 
-Safety bugs are security bugs. Report them privately; see [SECURITY.md](https://github.com/clozq/spendfuse/blob/main/SECURITY.md).
+Safety bugs are security bugs. Report them privately; see [SECURITY.md](https://github.com/Clozq/spendfuse/blob/main/SECURITY.md).
