@@ -29,8 +29,16 @@ nav:
   - Guides:
       - What is a cloud kill switch?: what-is-a-cloud-kill-switch.md
       - Hard spending limit on AWS: aws-hard-spending-limit.md
+      - AWS Spend Limits explained: aws-spend-limits.md
       - Stop a runaway AWS bill: stop-runaway-aws-bill.md
       - Limit AI agent spending: ai-agent-budget.md
+  - AWS cost guides:
+      - Set up an AWS billing alert: aws-billing-alert.md
+      - AWS Budgets actions: aws-budgets-actions.md
+      - Unexpected AWS bill: unexpected-aws-bill.md
+      - Lambda infinite loop: lambda-recursive-loop-cost.md
+      - NAT gateway costs: nat-gateway-cost.md
+      - Leaked AWS access keys: leaked-aws-access-keys.md
   - Comparisons: comparison.md
   - Safety model: safety.md
   - MCP server: mcp.md

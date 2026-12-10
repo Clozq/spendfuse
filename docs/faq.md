@@ -14,7 +14,7 @@ SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud s
 
 ## Does AWS have a hard spending limit?
 
-Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, introduced in 2026, pauses a project at a monthly cap but was in limited rollout as of December 2026. SpendFuse adds a minutes-fast cap to any account.
+Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, launched in September 2026, caps monthly spend per project (up to 10 projects, Paid Plan only) and stops all of a project's resources at the cap; AWS designed it for experimentation and sandbox workloads. SpendFuse adds a minutes-fast cap to any account.
 
 ## Will SpendFuse delete my resources or data?
 
@@ -54,7 +54,7 @@ No. SpendFuse complements AWS Budgets. Keep Budgets as the billing-accurate aler
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "Does AWS have a hard spending limit?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, introduced in 2026, pauses a project at a monthly cap but was in limited rollout as of December 2026. SpendFuse adds a minutes-fast cap to any account."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, launched in September 2026, caps monthly spend per project (up to 10 projects, Paid Plan only) and stops all of a project's resources at the cap; AWS designed it for experimentation and sandbox workloads. SpendFuse adds a minutes-fast cap to any account."}},
     {"@type": "Question", "name": "Will SpendFuse delete my resources or data?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. SpendFuse never deletes or terminates anything. Its code refuses destructive AWS calls, and its IAM policy doesn't grant them. It only throttles and stops resources tagged spendfuse:stoppable, records their prior state, and spendfuse restore undoes every action."}},
     {"@type": "Question", "name": "Can SpendFuse stop an AI agent from overspending?",

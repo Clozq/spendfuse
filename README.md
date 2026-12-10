@@ -1,5 +1,7 @@
 # SpendFuse ⚡ — an open-source kill switch for your AWS bill
 
+[![CI](https://github.com/Clozq/spendfuse/actions/workflows/ci.yml/badge.svg)](https://github.com/Clozq/spendfuse/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml) [![MCP server](https://img.shields.io/badge/MCP-check__budget-orange)](docs/mcp.md)
+
 **SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud spend within minutes and automatically throttles or stops the resource causing it, before the bill arrives.** It runs in your own AWS account, starts in dry-run mode, and stops resources without ever deleting them. It also ships an MCP server so AI agents can check the budget before they spend.
 
 *The hard cap for every account AWS Spend Limits leaves out.*
@@ -33,7 +35,7 @@ SpendFuse closes that gap. It watches **usage metrics**, which lag by minutes, n
 
 | Path | Steps |
 |---|---|
-| **Try it now** (no AWS account needed) | `pip install -e . && spendfuse simulate` |
+| **Try it now** (no AWS account needed) | `pip install git+https://github.com/Clozq/spendfuse && spendfuse simulate` |
 | **Terraform** | `scripts/build_lambda.sh my-spendfuse.yml` → `cd deploy/terraform && terraform apply -var slack_webhook=…` |
 | **CloudFormation** | Upload the release zip to S3 → deploy `deploy/cloudformation/spendfuse.yaml` → set caps in the console |
 
@@ -92,10 +94,10 @@ spendfuse mcp --status-table spendfuse-state --ledger decisions.jsonl
 
 | | AWS Budgets (+ actions) | AWS Spend Limits | **SpendFuse** |
 |---|---|---|---|
-| Signal | Billing data (hours old) | Billing data | **Usage metrics (minutes old)** + billing data |
+| Signal | Billing data (hours old) | Billing data (a type of AWS Budget) | **Usage metrics (minutes old)** + billing data |
 | Detects a sudden spike | After billing data updates | At the monthly cap | **Rate and acceleration triggers** |
-| Response | Apply an IAM/SCP policy or stop EC2/RDS | Pause a project at its cap | **Graduated ladder:** offenders first, escalation, reversible |
-| Availability | All accounts | Limited rollout (as of Dec 2026) | **Any account, deployed in 5 minutes** |
+| Response | Apply an IAM/SCP policy or stop EC2/RDS | Pause the whole project and stop all its resources | **Graduated ladder:** offenders first, escalation, reversible |
+| Availability | All accounts | Projects in the new AWS experience, Paid Plan, up to 10 projects | **Any account, deployed in 5 minutes** |
 | AI agent pre-spend check | — | — | **MCP `check_budget`** |
 | Open source | — | — | **Apache-2.0** |
 
@@ -104,7 +106,7 @@ SpendFuse complements AWS Budgets rather than replacing it: keep Budgets as the 
 ## FAQ
 
 **Does AWS have a hard spending limit?**
-Not for most accounts. AWS Budgets sends alerts and can run actions, but it relies on billing data that updates a few times a day. AWS Spend Limits, introduced in 2026, pauses a project at a monthly cap but was in limited rollout as of December 2026. SpendFuse adds a minutes-fast cap to any account.
+Not for most accounts. AWS Budgets sends alerts and can run actions, but it relies on billing data that updates a few times a day. AWS Spend Limits, launched in September 2026, caps monthly spend per project (up to 10 projects, Paid Plan only) and stops all of a project's resources at the cap; AWS designed it for experimentation and sandbox workloads. SpendFuse adds a minutes-fast cap to any account.
 
 **Will SpendFuse delete my resources or data?**
 No. SpendFuse never deletes or terminates anything: the code refuses destructive calls and the IAM policy doesn't grant them. It only throttles and stops resources you've tagged `spendfuse:stoppable`, records their prior state, and `spendfuse restore` undoes every action.

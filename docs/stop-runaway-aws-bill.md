@@ -32,7 +32,7 @@ updated: 2026-12-10
 SpendFuse learns each service's normal spend rate and trips when a service runs at **4× its baseline for 15 minutes**, or when the total estimated rate crosses your **$/hour cap**. In the bundled simulation, SpendFuse trips 25 minutes after a Lambda loop starts compounding. Its first response targets only the offending resource. If spend continues, SpendFuse escalates one level at a time.
 
 ```bash
-pip install spendfuse && spendfuse simulate   # see it happen, no AWS account needed
+pip install git+https://github.com/Clozq/spendfuse && spendfuse simulate   # see it happen, no AWS account needed
 ```
 
 ## After the incident

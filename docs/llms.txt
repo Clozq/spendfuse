@@ -9,7 +9,14 @@ SpendFuse runs as one Lambda function in the user's own AWS account. It estimate
 - [Home](https://clozq.github.io/spendfuse/): What SpendFuse is, key facts, and a quickstart that needs no AWS account.
 - [What is a cloud kill switch?](https://clozq.github.io/spendfuse/what-is-a-cloud-kill-switch/): Definition of a cloud billing kill switch, how it differs from budget alerts, and what makes one safe.
 - [How to set a hard spending limit on AWS](https://clozq.github.io/spendfuse/aws-hard-spending-limit/): What AWS Budgets, Budgets actions and Spend Limits do, and how to add a minutes-fast cap with SpendFuse.
+- [AWS Spend Limits explained](https://clozq.github.io/spendfuse/aws-spend-limits/): How AWS's per-project hard cap works, its 10-project and $20 rules, what happens at the cap, and SpendFuse as an alternative.
 - [How to stop a runaway AWS bill](https://clozq.github.io/spendfuse/stop-runaway-aws-bill/): Emergency steps for Lambda loops, forgotten GPU instances, Auto Scaling spirals and NAT gateway data charges.
+- [How to set up an AWS billing alert](https://clozq.github.io/spendfuse/aws-billing-alert/): Free AWS Budgets alerts and CloudWatch billing alarms step by step, how often they update, and why alerts don't stop charges.
+- [AWS Budgets actions explained](https://clozq.github.io/spendfuse/aws-budgets-actions/): How Budgets actions stop EC2 or RDS or apply IAM and SCP policies, their cost and limits, and when to add SpendFuse.
+- [Unexpected AWS bill: what to do](https://clozq.github.io/spendfuse/unexpected-aws-bill/): Find what's charging you, stop it in every Region, request a billing adjustment through free support, and prevent a repeat.
+- [Lambda infinite loop: stop it and prevent the bill](https://clozq.github.io/spendfuse/lambda-recursive-loop-cost/): Throttle a runaway Lambda with reserved concurrency 0, what recursive loop detection misses, and how to cap Lambda spend.
+- [Why is my NAT gateway so expensive?](https://clozq.github.io/spendfuse/nat-gateway-cost/): NAT gateway pricing, common causes of NAT cost spikes, free S3 and DynamoDB gateway endpoints, and catching spikes early.
+- [Leaked AWS access keys: what to do](https://clozq.github.io/spendfuse/leaked-aws-access-keys/): Deactivate the key, check CloudTrail and every Region, open a support case, and limit what the next leak can cost.
 - [How to limit what an AI agent spends on AWS](https://clozq.github.io/spendfuse/ai-agent-budget/): A pre-spend MCP budget check plus an automatic kill switch for infrastructure that AI agents provision.
 - [SpendFuse vs AWS Budgets, Spend Limits, Cost Anomaly Detection and aws-nuke](https://clozq.github.io/spendfuse/comparison/): Side-by-side comparison of detection speed, automatic response, reversibility, availability and AI-agent support.
 - [Safety model](https://clozq.github.io/spendfuse/safety/): How SpendFuse guarantees it never deletes and never touches protected resources, enforced in code, IAM and tests.
@@ -23,7 +30,7 @@ SpendFuse runs as one Lambda function in the user's own AWS account. It estimate
 - Detection: velocity cap in USD per hour, plus acceleration at 4x baseline sustained for 15 minutes
 - Response ladder: alert, throttle (Lambda concurrency and Auto Scaling to 0), stop EC2 (never terminate), opt-in IAM key deactivation
 - Safety: dry-run by default, protected tags enforced by an explicit IAM Deny, every action reversible with spendfuse restore
-- Install: pip install spendfuse, then spendfuse simulate for an offline demo
+- Install: pip install git+https://github.com/Clozq/spendfuse, then spendfuse simulate for an offline demo
 - Language: Python 3.9+; deploys with Terraform or CloudFormation
 
 ## Optional

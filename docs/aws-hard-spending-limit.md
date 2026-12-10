@@ -10,11 +10,11 @@ updated: 2026-12-10
 
 ## Does AWS have a hard spending cap?
 
-AWS offers three related features, and none of them is a real-time hard cap for every account (as of December 2026):
+AWS offers three related features. Only Spend Limits is a hard cap, and it covers sandbox-style projects rather than every account (as of December 2026):
 
 - **AWS Budgets** sends an alert when actual or forecast spend crosses a threshold. It relies on billing data that updates a few times a day, so alerts can arrive hours after a spike begins.
 - **AWS Budgets actions** can automatically apply an IAM policy or service control policy, or stop specific EC2 and RDS instances, when a budget threshold is crossed. They act on the same delayed billing data.
-- **AWS Spend Limits**, introduced in 2026, pauses a project when it reaches a monthly cap. It was reported to be in limited rollout as of December 2026. Check AWS's documentation for current availability on your account.
+- **AWS Spend Limits**, launched in September 2026, is the closest thing to a hard cap. It applies per project in the new AWS experience, requires a Paid Plan, covers up to 10 projects and has a $20 minimum. At the cap AWS "pauses your project and stops all resources"; data is kept for 90 days. AWS says it's "designed for experimentation, learning, and sandbox workloads" ([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html)).
 
 ## Why billing-based limits are too slow for a runaway
 

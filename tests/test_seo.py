@@ -132,15 +132,23 @@ def test_robots_welcomes_ai_crawlers():
     assert f"Sitemap: {SITE}sitemap.xml" in text
 
 
-def test_faq_jsonld_matches_visible_answers():
+FAQ_PAGES = [p for p in DOC_PAGES if '"FAQPage"' in read("docs", p)]
+
+
+def test_faq_page_and_guides_carry_faq_markup():
+    assert "faq.md" in FAQ_PAGES and len(FAQ_PAGES) >= 2
+
+
+@pytest.mark.parametrize("page", FAQ_PAGES)
+def test_faq_jsonld_matches_visible_answers(page):
     """Structured data must mirror visible content (search engines penalize mismatch)."""
-    text = read("docs", "faq.md")
+    text = read("docs", page)
     data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',
                                 text, re.S).group(1))
     assert data["@type"] == "FAQPage"
     visible = text.replace("`", "")
     for q in data["mainEntity"]:
-        assert f"## {q['name']}" in text, q["name"]
+        assert re.search(rf"^#{{2,3}} {re.escape(q['name'])}$", text, re.M), q["name"]
         assert q["acceptedAnswer"]["text"] in visible, q["name"]
 
 

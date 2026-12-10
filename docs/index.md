@@ -29,7 +29,7 @@ Most AWS accounts have no hard spending cap, and AWS Budgets alerts rely on bill
 ## Quickstart
 
 ```bash
-pip install spendfuse            # or: pip install -e . from a clone
+pip install git+https://github.com/Clozq/spendfuse
 spendfuse simulate               # watch the fuse trip on a simulated runaway; no AWS needed
 ```
 
@@ -40,5 +40,7 @@ To deploy, use the [Terraform module or the CloudFormation template](https://git
 - [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
 - [How to stop a runaway AWS bill](stop-runaway-aws-bill.md)
 - [How to limit what an AI agent spends on AWS](ai-agent-budget.md)
+- [AWS Spend Limits explained](aws-spend-limits.md)
+- AWS cost guides: [billing alerts](aws-billing-alert.md) · [Budgets actions](aws-budgets-actions.md) · [unexpected bill](unexpected-aws-bill.md) · [Lambda loops](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [leaked access keys](leaked-aws-access-keys.md)
 - [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md)
 - [Safety model](safety.md) · [FAQ](faq.md) · [MCP server setup](mcp.md)

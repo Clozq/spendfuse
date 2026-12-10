@@ -12,18 +12,18 @@ updated: 2026-12-10
 
 | | AWS Budgets alerts | AWS Budgets actions | AWS Spend Limits | **SpendFuse** |
 |---|---|---|---|---|
-| What it watches | Billing data | Billing data | Billing data | **Usage metrics** + billing data |
+| What it watches | Billing data | Billing data | Billing data (a type of AWS Budget) | **Usage metrics** + billing data |
 | How fresh | Updates a few times a day | Same | Billing-based | **Every 5 minutes** |
-| Catches a sudden spike | After billing updates | After billing updates | At the monthly cap | **Rate and acceleration triggers** |
-| Automatic response | — (alert only) | IAM/SCP policy, stop EC2/RDS | Pause the project | **Graduated:** throttle Lambda/ASG, stop EC2, opt-in key deactivation |
+| Catches a sudden spike | After billing updates | After billing updates | At the cap; optional early pauses about 4–7 days before a forecast breach | **Rate and acceleration triggers** |
+| Automatic response | — (alert only) | IAM/SCP policy, stop EC2/RDS | Pause the project and stop all its resources | **Graduated:** throttle Lambda/ASG, stop EC2, opt-in key deactivation |
 | Targets the runaway resource | — | Instances you pre-select | Whole project | **Offending resource first**, then widens if spend continues |
-| Reversible | — | Yes | Resume the project | **`spendfuse restore`** puts back the exact prior state |
-| Availability | All accounts | All accounts | Limited rollout | **Any account** |
+| Reversible | — | Yes | Raise the limit to reactivate; some resources need a manual restart; data deleted after 90 days paused | **`spendfuse restore`** puts back the exact prior state |
+| Availability | All accounts | All accounts | Projects in the new AWS experience, Paid Plan, up to 10 projects, $20 minimum | **Any account** |
 | AI agent pre-spend check | — | — | — | **MCP `check_budget`** |
 | Open source | — | — | — | **Apache-2.0** |
 | Cost | Free tier, then per budget | Per budget | Check AWS pricing | A few dollars a month in your account |
 
-AWS feature details change quickly. Confirm current behavior in AWS's documentation before you rely on this table.
+Spend Limits details are from AWS's [spend limits documentation](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html). AWS feature details change quickly; confirm current behavior there before you rely on this table.
 
 ## SpendFuse vs AWS Cost Anomaly Detection
 
@@ -43,7 +43,7 @@ AWS feature details change quickly. Confirm current behavior in AWS's documentat
 ## When to use which
 
 - **Use AWS Budgets on every account.** It's the billing-accurate alert and backstop.
-- **Use AWS Spend Limits if it's available on your account** and a project-level pause at a monthly cap fits your workload.
+- **Use AWS Spend Limits for sandbox and learning projects** in the new AWS experience, where pausing the whole project at a monthly cap is acceptable. AWS describes it as "designed for experimentation, learning, and sandbox workloads".
 - **Add SpendFuse** when a runaway could cost real money in hours, not days: Lambda-heavy workloads, GPU experiments, sandbox and hackathon accounts, or any account where AI agents hold credentials.
 
 ## What SpendFuse doesn't do

@@ -33,7 +33,7 @@ Most AWS accounts have no hard spending cap, and AWS Budgets alerts rely on bill
 ## Quickstart
 
 ```bash
-pip install spendfuse            # or: pip install -e . from a clone
+pip install git+https://github.com/Clozq/spendfuse
 spendfuse simulate               # watch the fuse trip on a simulated runaway; no AWS needed
 ```
 
@@ -44,6 +44,8 @@ To deploy, use the [Terraform module or the CloudFormation template](https://git
 - [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
 - [How to stop a runaway AWS bill](stop-runaway-aws-bill.md)
 - [How to limit what an AI agent spends on AWS](ai-agent-budget.md)
+- [AWS Spend Limits explained](aws-spend-limits.md)
+- AWS cost guides: [billing alerts](aws-billing-alert.md) · [Budgets actions](aws-budgets-actions.md) · [unexpected bill](unexpected-aws-bill.md) · [Lambda loops](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [leaked access keys](leaked-aws-access-keys.md)
 - [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md)
 - [Safety model](safety.md) · [FAQ](faq.md) · [MCP server setup](mcp.md)
 
@@ -99,11 +101,11 @@ URL: https://clozq.github.io/spendfuse/aws-hard-spending-limit/
 
 ## Does AWS have a hard spending cap?
 
-AWS offers three related features, and none of them is a real-time hard cap for every account (as of December 2026):
+AWS offers three related features. Only Spend Limits is a hard cap, and it covers sandbox-style projects rather than every account (as of December 2026):
 
 - **AWS Budgets** sends an alert when actual or forecast spend crosses a threshold. It relies on billing data that updates a few times a day, so alerts can arrive hours after a spike begins.
 - **AWS Budgets actions** can automatically apply an IAM policy or service control policy, or stop specific EC2 and RDS instances, when a budget threshold is crossed. They act on the same delayed billing data.
-- **AWS Spend Limits**, introduced in 2026, pauses a project when it reaches a monthly cap. It was reported to be in limited rollout as of December 2026. Check AWS's documentation for current availability on your account.
+- **AWS Spend Limits**, launched in September 2026, is the closest thing to a hard cap. It applies per project in the new AWS experience, requires a Paid Plan, covers up to 10 projects and has a $20 minimum. At the cap AWS "pauses your project and stops all resources"; data is kept for 90 days. AWS says it's "designed for experimentation, learning, and sandbox workloads" ([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html)).
 
 ## Why billing-based limits are too slow for a runaway
 
@@ -131,6 +133,80 @@ response:
 Yes. Keep AWS Budgets as the billing-accurate backstop and alerting layer. SpendFuse is the fast-acting layer in front of it: its rates are estimates from usage metrics, while Budgets and Cost Explorer are authoritative for the final bill.
 
 See also: [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)
+
+---
+
+URL: https://clozq.github.io/spendfuse/aws-spend-limits/
+
+# AWS Spend Limits explained
+
+**AWS Spend Limits is a hard monthly cap that AWS launched in September 2026: when a project reaches its limit, AWS pauses the project and stops all of its resources. It applies per project in the new AWS experience, needs a Paid Plan, covers up to 10 projects, and AWS designed it for experimentation, learning and sandbox workloads. For accounts and workloads it doesn't cover, SpendFuse is an open-source alternative that caps spend by throttling or stopping only the runaway resource.**
+
+Everything below is from AWS's [spend limits documentation](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html) as of December 2026. AWS changes features often, so check the docs before you rely on a detail.
+
+## What is AWS Spend Limits?
+
+AWS Spend Limits is a hard spending cap on an AWS project. Unlike an AWS Budgets alert, which only notifies you, a spend limit acts: when actual costs reach the limit, AWS "pauses your project and stops all resources." AWS says a spend limit "is a type of AWS Budgets."
+
+## How do AWS Spend Limits work?
+
+1. **You set a monthly limit on a project.** The limit "will take effect immediately" after you save it.
+2. **AWS warns you as spend grows.** You get email and in-console notifications at 50%, 75% and 90% of the limit, plus a notification when you're on track to reach it in the next 10 days. Text alerts at 90% are available to a verified US mobile number.
+3. **Optional early controls act before the cap.** About 7 days before you'd reach the limit, new resources stop launching. About 5 days before, idle EC2, RDS and SageMaker resources are paused. About 4 days before, your highest-cost active resources are paused.
+4. **At the limit, the project pauses.** All resources stop; your data is preserved.
+5. **To resume, raise the limit.** AWS notes that "some resources may need to be manually restarted." If you take no action within 90 days of the pause, AWS permanently deletes the project's data.
+
+## AWS Spend Limits requirements and limits
+
+| Rule | Value |
+|---|---|
+| Scope | Per project, in the new AWS experience |
+| Plan | Paid Plan required |
+| Projects with a limit | Up to 10 |
+| Minimum limit | $20, or a conservative estimate of your likely spend, whichever is greater |
+| What counts | Pre-tax charges; credits are excluded |
+| Who can manage it | Project owners (anyone with project access can view it) |
+| At the cap | Project paused, all resources stopped, data kept for 90 days |
+
+## What AWS Spend Limits doesn't cover
+
+- **Accounts outside the new AWS experience.** Spend limits are a project feature. If your workloads run in an existing AWS account or an AWS Organizations member account, check whether the feature is available to you.
+- **Production workloads.** Pausing a whole project stops everything in it, including healthy services. AWS positions the feature for experimentation, learning and sandbox use.
+- **Partial responses.** A spend limit pauses the whole project rather than stopping only the resource that's running away.
+- **More than 10 projects.**
+- **AI-agent pre-checks.** There's no way for an agent to ask "can I afford this?" before it provisions something.
+
+## AWS Spend Limits vs SpendFuse
+
+| | AWS Spend Limits | SpendFuse |
+|---|---|---|
+| Where it works | Projects in the new AWS experience, Paid Plan | **Any AWS account**, including production and Organizations member accounts |
+| What triggers it | Actual cost reaching a monthly limit, plus optional forecast-based early pauses | **Estimated $/hour** from usage metrics every 5 minutes, sudden **acceleration**, and a monthly cap |
+| What it stops | The whole project | **Only the offending tagged resource first**, widening only if spend continues |
+| Protected resources | — | `spendfuse:protected` resources are never touched |
+| Undo | Raise the limit, restart some resources by hand | `spendfuse restore` puts back the exact prior state |
+| AI agents | — | MCP `check_budget` lets an agent check the budget before spending |
+| Cost | Included with the Paid Plan | Open source (Apache-2.0); a few dollars a month to run in your account |
+
+**Use both where you can.** Put a spend limit on sandbox projects as an absolute ceiling, and run SpendFuse where pausing everything isn't acceptable, or where a runaway can do damage in hours, well before a monthly cap is reached. See [how to set a hard spending limit on AWS](aws-hard-spending-limit.md) and the [full comparison](comparison.md).
+
+## AWS Spend Limits FAQ
+
+### Is AWS Spend Limits free?
+
+Spend limits require a Paid Plan. AWS's documentation doesn't list a separate charge for the feature itself.
+
+### What is the minimum AWS spend limit?
+
+The minimum is the greater of $20 or a conservative estimate of your likely spend. If your previous month's spend was high, that becomes the minimum.
+
+### Does AWS delete my data when a spend limit is reached?
+
+No, not immediately. AWS pauses the project and preserves your data. If you take no action within 90 days of the pause, AWS permanently deletes the project data.
+
+### Can I set an AWS spend limit on my whole account?
+
+AWS documents spend limits at the project level: some projects can have a limit and others not, up to 10 projects. For account-wide protection on any account, combine AWS Budgets with an automated response such as SpendFuse.
 
 ---
 
@@ -164,7 +240,7 @@ URL: https://clozq.github.io/spendfuse/stop-runaway-aws-bill/
 SpendFuse learns each service's normal spend rate and trips when a service runs at **4× its baseline for 15 minutes**, or when the total estimated rate crosses your **$/hour cap**. In the bundled simulation, SpendFuse trips 25 minutes after a Lambda loop starts compounding. Its first response targets only the offending resource. If spend continues, SpendFuse escalates one level at a time.
 
 ```bash
-pip install spendfuse && spendfuse simulate   # see it happen, no AWS account needed
+pip install git+https://github.com/Clozq/spendfuse && spendfuse simulate   # see it happen, no AWS account needed
 ```
 
 ## After the incident
@@ -221,6 +297,365 @@ See also: [MCP server setup](mcp.md) · [Safety model](safety.md)
 
 ---
 
+URL: https://clozq.github.io/spendfuse/aws-billing-alert/
+
+# How to set up an AWS billing alert
+
+**The fastest way to get an AWS billing alert is to create a cost budget in AWS Budgets with an email threshold; it's free. You can also create a CloudWatch billing alarm on the `EstimatedCharges` metric in US East (N. Virginia). Both rely on billing data that updates a few times a day, so they warn you hours after a spike starts. To stop spending automatically, add a kill switch such as SpendFuse.**
+
+## Option 1: AWS Budgets alert (recommended)
+
+AWS Budgets is the standard way to get billing alerts. AWS says you can "monitor and receive notifications on your budgets free of charge" ([AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)).
+
+1. Open the **Billing and Cost Management** console and choose **Budgets** → **Create budget**.
+2. Choose **Use a template** → **Monthly cost budget** for the quickest setup, or **Customize** → **Cost budget** for more control.
+3. Enter your monthly budget amount, for example $50.
+4. Add email recipients. The monthly template alerts on actual spend and on forecasted spend crossing the budget.
+5. Choose **Create budget**.
+
+**Tip:** add a second alert at a low threshold, such as 50% of the budget, so you hear about trouble early in the month.
+
+## Option 2: CloudWatch billing alarm
+
+A CloudWatch billing alarm watches the `EstimatedCharges` metric, which represents your worldwide charges ([AWS docs](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/monitor_estimated_charges_with_cloudwatch.html)).
+
+1. In the Billing and Cost Management console, open **Billing Preferences** → **Alert preferences** → **Edit**, select **Receive CloudWatch Billing Alerts**, and save. Wait about 15 minutes for billing data to appear.
+2. Switch the console Region to **US East (N. Virginia)**. Billing metrics exist only in that Region.
+3. In CloudWatch, choose **Alarms** → **Create alarm** → **Select metric** → **Billing** → **Total Estimated Charge** → **EstimatedCharges**.
+4. Set the statistic to **Maximum** and the period to **6 hours**, as AWS recommends.
+5. Set a static threshold, for example "greater than 50 USD", and attach an SNS topic that emails you.
+
+With consolidated billing, the payer (management) account must enable billing alerts. Billing alarms use actual charges only, not forecasts.
+
+## How fast are AWS billing alerts?
+
+**Hours, not minutes.** AWS says "AWS Budgets information is updated up to three times a day," and updates "typically occur 8–12 hours after the previous update" ([AWS docs](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)). CloudWatch receives estimated charges "several times daily." AWS itself warns that you "might incur additional costs or usage that exceed your budget notification threshold before AWS Budgets can notify you."
+
+That delay is fine for steady spend. It isn't enough for a runaway: a Lambda retry loop spending $50 an hour can run all night before the next billing update.
+
+## Do billing alerts stop AWS charges?
+
+**No.** An alert only notifies you. To act automatically you have three options:
+
+- **AWS Budgets actions** can apply an IAM or SCP policy, or stop specific EC2 and RDS instances, when a threshold is crossed. They act on the same delayed billing data. See [AWS Budgets actions](aws-budgets-actions.md).
+- **AWS Spend Limits** pauses a whole project at a monthly cap, for projects in the new AWS experience. See [AWS Spend Limits explained](aws-spend-limits.md).
+- **SpendFuse** is an open-source AWS spending kill switch that estimates $/hour from usage metrics every 5 minutes. When spend runs away it throttles or stops the offending resource, and `spendfuse restore` undoes it. See [how to set a hard spending limit on AWS](aws-hard-spending-limit.md).
+
+Keep a Budgets alert on every account either way: it's free and it's the billing-accurate backstop.
+
+## AWS billing alert FAQ
+
+### Are AWS billing alerts free?
+
+Yes. AWS Budgets monitoring and notifications are free. Action-enabled budgets are free for the first two per month, then $0.10 per day each. CloudWatch billing alarms are standard CloudWatch alarms and follow CloudWatch alarm pricing.
+
+### Why can't I find the AWS billing metric in CloudWatch?
+
+Billing metrics live only in US East (N. Virginia), and only after you enable Receive CloudWatch Billing Alerts in Billing Preferences. It takes about 15 minutes for data to appear after you enable it.
+
+### How often does AWS update billing data?
+
+AWS Budgets updates up to three times a day, typically 8 to 12 hours apart. Cost Explorer refreshes cost data at least once every 24 hours. For minute-level visibility you need usage metrics, which is what SpendFuse uses.
+
+---
+
+URL: https://clozq.github.io/spendfuse/aws-budgets-actions/
+
+# AWS Budgets actions: stop resources when a budget is exceeded
+
+**AWS Budgets actions run a response when a budget threshold is crossed: they apply an IAM policy or service control policy, or stop specific EC2 or RDS instances. They're the built-in way to act on a budget, but they use billing data that updates up to three times a day, and they act only on instances you list in advance. SpendFuse complements them by detecting runaways from usage metrics within minutes and stopping the resource that's actually driving the spend.**
+
+## What can AWS Budgets actions do?
+
+According to the [AWS Budgets documentation](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html), an action can:
+
+- **Apply an IAM policy** to a user, group or role, for example a policy that denies launching new EC2 instances.
+- **Apply a service control policy (SCP)** to an account or organizational unit. This works from the management account only.
+- **Stop specific EC2 or RDS instances** in the same account. The action runs through AWS Systems Manager and accepts up to 100 instance IDs in one Region ([API reference](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_SsmActionDefinition.html)).
+
+Each action can run **automatically** or **after your manual approval**.
+
+## How to set up an AWS Budgets action
+
+1. **Create an IAM role for AWS Budgets** that lets it apply policies or stop the instances you choose.
+2. In **Billing and Cost Management** → **Budgets**, create a cost budget or open an existing one.
+3. On the alert threshold step, choose **Add action**.
+4. Choose the IAM role, then the action type: IAM policy, SCP, or automate instances to stop (EC2 or RDS). Select the targets.
+5. Choose whether the action runs automatically or requires approval, add notification recipients, and save.
+
+To undo an action, open the budget's alert details and reverse it. AWS notes that a reversed action is no longer evaluated "for the remaining budgeted period" unless you reset it.
+
+## How much do AWS Budgets actions cost?
+
+"Your first two action-enabled budgets are free (regardless of the number of actions you configure per budget) per month. Afterwards each subsequent action-enabled budget will incur a $0.10 daily cost" ([AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)).
+
+## Limits of AWS Budgets actions
+
+- **They're hours late.** "AWS Budgets information is updated up to three times a day," typically 8 to 12 hours apart. A runaway can spend heavily before an action runs.
+- **They don't find the offender.** Instance actions stop the instances you selected when you created the action, not whatever is spending right now. Lambda, NAT gateways and new instances aren't covered.
+- **Auto Scaling undoes them.** AWS warns that if an action stops an EC2 instance in an Auto Scaling group, "Amazon EC2 Auto Scaling restarts the instance, or launches new instances" ([best practices](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html)).
+- **No cross-account instance targeting.** You can't target instances in another account; use an SCP for that.
+
+## Budgets actions vs SpendFuse
+
+| | AWS Budgets actions | SpendFuse |
+|---|---|---|
+| Signal | Billing data, up to 3 updates a day | Usage metrics every 5 minutes, plus Cost Explorer |
+| Trigger | Budget threshold (actual or forecast) | $/hour velocity cap, sudden acceleration, monthly cap |
+| What it stops | Instances you listed in advance, or a policy | The offending tagged resource, discovered at trip time |
+| Lambda | Only by policy | Reserved concurrency set to 0 (throttled, not deleted) |
+| Auto Scaling | Instances get relaunched | Scales the group to 0, then restores its old sizes |
+| Undo | Reverse the action | `spendfuse restore` puts back the exact prior state |
+
+Use both. Budgets actions are a sound policy backstop at your monthly limit; SpendFuse is the fast layer that stops a runaway in the first hour. See [how to set a hard spending limit on AWS](aws-hard-spending-limit.md).
+
+## AWS Budgets actions FAQ
+
+### Can AWS Budgets automatically stop EC2 instances?
+
+Yes. A budget action can stop specific EC2 or RDS instances in the same account when a threshold is crossed, automatically or after approval. It acts on the instances you select when you create the action, using billing data that updates up to three times a day.
+
+### Can AWS Budgets actions stop Lambda functions?
+
+Not directly. Budgets actions can stop EC2 and RDS instances or apply IAM and SCP policies. A policy can deny invoking or creating functions, but it doesn't stop events that are already triggering a function. SpendFuse throttles a runaway Lambda function by setting its reserved concurrency to 0.
+
+---
+
+URL: https://clozq.github.io/spendfuse/unexpected-aws-bill/
+
+# Unexpected AWS bill: what to do now
+
+**If you get an unexpected AWS bill, first stop the charges: find the service and Region on the Bills page, then stop or delete the resources causing them. Next, open a free "Account and billing" case in AWS Support Center to explain what happened and ask for a review. Finally, add protection so it can't happen again: a free AWS Budgets alert, plus an automatic kill switch such as SpendFuse.**
+
+## 1. Find what's charging you
+
+1. Open **Billing and Cost Management** → **Bills**, select the month, and expand **Charges by service**. Each service breaks down by Region.
+2. Open **Cost Explorer**, group by **Service**, then by **Region** or **Usage type**, with daily granularity. This shows when the spend started.
+3. Look at **every Region**, not just your usual one. Resources you forgot about, or that someone else launched, often sit in a Region you never open.
+
+AWS keeps a checklist of common causes in [Understanding unexpected charges](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/checklistforunwantedcharges.html).
+
+## 2. Stop the charges
+
+Stopping a service isn't always enough; some charges continue until the resource is deleted. Common culprits:
+
+| What you see on the bill | Typical cause | What to do |
+|---|---|---|
+| EC2 instances | A forgotten or oversized instance, often a GPU | Stop it, or terminate it if you don't need it |
+| EBS volumes and snapshots | Storage left behind after instances were terminated | Delete volumes and snapshots you don't need (storage is billed even when the instance is stopped) |
+| NAT gateway | Hourly charge plus data processed | Delete unused NAT gateways; see [NAT gateway costs](nat-gateway-cost.md) |
+| Lambda | A retry or recursive loop | Set reserved concurrency to 0; see [Lambda loops](lambda-recursive-loop-cost.md) |
+| Elastic IPs, load balancers, RDS | Left running after a test | Release or delete them |
+| Many Regions, unfamiliar instances | Leaked access keys | Follow [leaked AWS access keys](leaked-aws-access-keys.md) right away |
+
+If spend is still climbing while you investigate, the emergency steps in [how to stop a runaway AWS bill](stop-runaway-aws-bill.md) stop it in minutes.
+
+## 3. Ask AWS for a billing adjustment
+
+AWS says: "All AWS account owners have access to account and billing support free of charge" ([AWS docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/billing-get-answers.html)). You don't need a paid support plan.
+
+1. Sign in as the root user or an IAM user with permission to open support cases.
+2. Open **Support Center** → **Create case** → **Account and billing support**.
+3. Explain, factually: which charges, what caused them, and what you've already done to stop them and prevent a repeat.
+4. Choose **Web** or **Phone** as the contact method. Instant messaging isn't available for billing inquiries.
+
+**Be realistic.** AWS reviews these requests case by case and doesn't promise a refund. People commonly report better outcomes when the cause was a genuine mistake and they've already cleaned up and added protection, so do steps 2 and 4 before you write the case.
+
+## 4. Make sure it doesn't happen again
+
+- **Create a free AWS Budgets alert** today. See [how to set up an AWS billing alert](aws-billing-alert.md).
+- **Know the alert delay.** AWS billing data updates up to three times a day, so alerts arrive hours after a spike starts.
+- **Add an automatic response.** SpendFuse is an open-source AWS spending kill switch. It estimates $/hour from usage metrics every 5 minutes and throttles or stops the runaway resource, never deleting anything. [Try the offline demo](index.md#quickstart) in one minute.
+
+## Unexpected AWS bill FAQ
+
+### Will AWS refund an unexpected bill?
+
+Sometimes. Billing support is free, and AWS reviews adjustment requests case by case without guaranteeing an outcome. Open an Account and billing case, explain the cause factually, and show that you've stopped the charges and added protection.
+
+### Why is AWS still charging me after I stopped my instance?
+
+A stopped EC2 instance stops compute charges, but attached EBS volumes, snapshots, Elastic IP addresses and other resources keep billing until you delete them. Check the Bills page by service and Region to find what's still charging.
+
+### How do I see which AWS service is costing me money?
+
+Open the Bills page in the Billing and Cost Management console and expand Charges by service, or use Cost Explorer grouped by Service and Region with daily granularity to see when the spend started.
+
+---
+
+URL: https://clozq.github.io/spendfuse/lambda-recursive-loop-cost/
+
+# Lambda infinite loop: stop it and prevent the bill
+
+**To stop a runaway AWS Lambda function immediately, set its reserved concurrency to 0: `aws lambda put-function-concurrency --function-name NAME --reserved-concurrent-executions 0`. That throttles every invocation without deleting anything. Lambda's built-in recursive loop detection stops some loops after about 16 recursive calls, but not loops through services such as DynamoDB. SpendFuse automates the throttle: it detects a Lambda cost spike from usage metrics within minutes and sets reserved concurrency to 0 for you.**
+
+## Stop a runaway Lambda function now
+
+```bash
+aws lambda put-function-concurrency \
+  --function-name my-function \
+  --reserved-concurrent-executions 0
+```
+
+AWS documents this as the way to intentionally throttle a function: it "stops your Event Function from processing any events until you remove the limit" ([AWS docs](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html)). Reserved concurrency costs nothing. To undo it:
+
+```bash
+aws lambda delete-function-concurrency --function-name my-function
+```
+
+Then fix the cause before you remove the throttle. Events that were throttled may be retried by the source, for example an SQS queue, so check the queue depth too.
+
+## How much can a Lambda loop cost?
+
+Lambda bills per request and per GB-second of compute. In US East (N. Virginia) on x86, that's $0.20 per million requests and $0.0000166667 per GB-second ([Lambda pricing](https://aws.amazon.com/lambda/pricing/)). By default an account can run up to 1,000 concurrent executions per Region.
+
+A rough worst case for a loop that saturates the default limit:
+
+| | Value |
+|---|---|
+| Concurrency | 1,000 executions running at all times |
+| Memory | 1 GB |
+| Compute per hour | 1,000 × 3,600 s × 1 GB = 3.6 million GB-s |
+| Compute cost per hour | about **$60** |
+| Per day | about **$1,440**, before request charges and downstream services |
+
+Downstream costs (S3 requests, DynamoDB writes, CloudWatch Logs, NAT data) often exceed the Lambda charge itself.
+
+## Does AWS stop recursive Lambda loops automatically?
+
+**Partly.** Lambda recursive loop detection is on by default and free. When a function is invoked more than about 16 times by the same chain of events, Lambda stops the next invocation. It covers loops between Lambda, Amazon SQS, Amazon SNS and Amazon S3 ([AWS docs](https://docs.aws.amazon.com/lambda/latest/dg/invocation-recursion.html)).
+
+It doesn't catch:
+
+- **Loops through other services.** AWS says that when a service such as Amazon DynamoDB forms part of the loop, Lambda can't currently detect and stop it.
+- **Functions on older SDKs.** Detection needs a supported AWS SDK version.
+- **Runaways that aren't recursion**: a retry storm, a misconfigured schedule, a sudden traffic spike, or a bug that makes every invocation 10x slower.
+
+## How to prevent a Lambda bill spike
+
+1. **Set reserved concurrency** on functions that don't need to scale far. It caps the blast radius permanently.
+2. **Write to a different bucket or table** than the one that triggers the function.
+3. **Add a dead-letter queue** and a sensible `maxReceiveCount` so poison messages stop retrying.
+4. **Create a free AWS Budgets alert**, keeping in mind it fires hours after the spike begins. See [AWS billing alerts](aws-billing-alert.md).
+5. **Add an automatic kill switch.** SpendFuse is an open-source AWS spending kill switch. Every 5 minutes it estimates Lambda $/hour from invocations and duration, and when spend runs away it sets the offending function's reserved concurrency to 0. `spendfuse restore` puts the previous setting back.
+
+```bash
+pip install git+https://github.com/Clozq/spendfuse
+spendfuse simulate   # watch it catch a simulated Lambda retry loop, no AWS account needed
+```
+
+## Lambda loop FAQ
+
+### How do I stop a Lambda function from running?
+
+Set its reserved concurrency to 0 with aws lambda put-function-concurrency --function-name NAME --reserved-concurrent-executions 0. This throttles all invocations without deleting the function. Remove the limit with aws lambda delete-function-concurrency when the cause is fixed.
+
+### Does Lambda recursive loop detection catch every loop?
+
+No. It stops loops between Lambda, SQS, SNS and S3 after about 16 recursive invocations, but not loops that pass through other services such as DynamoDB, and it needs a supported AWS SDK version. It also doesn't catch retry storms or traffic spikes.
+
+---
+
+URL: https://clozq.github.io/spendfuse/nat-gateway-cost/
+
+# Why is my NAT gateway so expensive?
+
+**An AWS NAT gateway charges for every hour it exists and for every gigabyte it processes: $0.045 per hour and $0.045 per GB in US East (N. Virginia), plus data transfer. Bills spike when large volumes of traffic, often to S3, DynamoDB or container registries, flow through the NAT instead of a free gateway endpoint. SpendFuse watches NAT gateway bytes every 5 minutes and alerts you when the data-processing rate runs away.**
+
+## How NAT gateway pricing works
+
+| Charge | US East (N. Virginia) |
+|---|---|
+| Per NAT gateway-hour | $0.045 |
+| Per GB processed | $0.045 |
+| Data transfer | Charged separately, at standard EC2 data transfer rates |
+
+Prices are from the [Amazon VPC pricing page](https://aws.amazon.com/vpc/pricing/) and AWS's price list as of December 2026. One idle NAT gateway costs about $33 a month. Pushing 10 TB through it adds about $460 in processing alone.
+
+## Common causes of a NAT gateway cost spike
+
+These are the patterns we see most often. They aren't an official AWS list.
+
+- **S3 or DynamoDB traffic through the NAT.** Private-subnet workloads reading or writing S3 go through the NAT unless a gateway endpoint exists.
+- **Container image pulls.** Nodes pulling large images on every scale-out or restart.
+- **Cross-AZ routing.** Resources in one Availability Zone using a NAT gateway in another add cross-AZ data charges.
+- **A runaway job.** A retry loop downloading the same large file, or a misconfigured log shipper.
+
+## How to reduce NAT gateway costs
+
+1. **Add gateway endpoints for S3 and DynamoDB.** AWS says "There is no additional charge for using gateway endpoints" ([AWS docs](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)). Add them to the route tables of your private subnets. They cover same-Region traffic only.
+2. **Use interface endpoints** for other AWS services with heavy traffic, such as ECR. They have their own hourly and per-GB charges, so compare costs.
+3. **Keep traffic in the same Availability Zone.** AWS recommends keeping resources in the same AZ as their NAT gateway, or creating a NAT gateway in each AZ ([NAT gateway pricing](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html)).
+4. **Delete NAT gateways you don't use**, for example in dev environments overnight.
+5. **Find the talker.** Enable VPC Flow Logs on the NAT gateway's network interface to see which hosts and destinations generate the bytes.
+
+## How to catch a NAT gateway spike early
+
+Billing data updates up to three times a day, so a NAT spike can run for hours before an AWS Budgets alert fires. SpendFuse is an open-source AWS spending kill switch that reads each NAT gateway's `BytesOutToDestination` and `BytesInFromDestination` metrics every 5 minutes, converts them to $/hour, and alerts when the rate passes your cap or suddenly accelerates. A NAT gateway can't be paused, so if the fuse escalates, SpendFuse falls back to throttling or stopping the resources you've tagged `spendfuse:stoppable`.
+
+## NAT gateway FAQ
+
+### How much does an AWS NAT gateway cost per month?
+
+In US East (N. Virginia), a NAT gateway costs $0.045 per hour, about $33 a month, plus $0.045 per GB of data processed and standard data transfer charges.
+
+### Do S3 gateway endpoints cost money?
+
+No. AWS charges nothing extra for gateway endpoints, which are available for S3 and DynamoDB. Routing same-Region S3 and DynamoDB traffic through a gateway endpoint instead of a NAT gateway avoids the NAT per-GB processing charge.
+
+---
+
+URL: https://clozq.github.io/spendfuse/leaked-aws-access-keys/
+
+# Leaked AWS access keys: what to do right now
+
+**If an AWS access key leaks, deactivate it immediately in IAM, then check CloudTrail and every AWS Region for resources you didn't create (often EC2 or GPU instances used for crypto mining), remove them, and open a support case from the affected account saying you have an urgent security incident. To limit the damage from the next leak, use short-lived credentials and add an automatic kill switch such as SpendFuse, which can stop runaway compute and, if you opt in, deactivate access keys.**
+
+## Do this first: deactivate the key
+
+1. In the **IAM console**, find the user that owns the key and open **Security credentials**.
+2. Choose **Actions** → **Deactivate** on the leaked access key. Deactivating is instant and reversible; delete it once you've confirmed nothing legitimate depends on it.
+3. If the key belonged to the **root user**, delete it. AWS recommends never creating root access keys.
+4. Rotate any other credentials that could have been exposed in the same place, such as a public repository, a CI log or a shared `.env` file.
+
+Removing the key from a public GitHub repository isn't enough. Assume it was copied within minutes.
+
+## Find and remove what the attacker created
+
+AWS's guidance for exposed keys says to check for unauthorized usage and to "pay special attention to running Amazon EC2 instances, Spot Instance requests, access keys, and IAM users" ([AWS Trusted Advisor docs](https://docs.aws.amazon.com/awssupport/latest/user/security-checks.html)). AWS's incident playbook adds: "Check all AWS regions, even regions where you do not launch AWS resources in" ([AWS customer playbook](https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md)).
+
+- **CloudTrail → Event history:** filter by the leaked access key ID to see every API call made with it.
+- **Every Region:** look for EC2 instances, Spot requests, Lambda functions and Auto Scaling groups you don't recognize.
+- **IAM:** look for new users, access keys, roles or policies the attacker created to keep access. Remove them.
+- **Billing → Bills:** look for services and Regions you don't use.
+
+If AWS detects the exposed key first, it may attach an AWS managed quarantine policy (the `AWSCompromisedKeyQuarantine` family) to the user and open a support case. Follow the instructions in that case rather than removing the policy.
+
+## Open a support case
+
+Open a case from the affected account and say you have an urgent security incident. AWS's security baseline guidance says the AWS Customer Incident Response Team helps "at no additional charge, regardless of your AWS Support plan" ([AWS prescriptive guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/aws-startup-security-baseline/security-incident-response-and-resources.html)). Account and billing support is free for every account.
+
+**About the charges:** AWS doesn't publicly guarantee an adjustment for charges caused by unauthorized use. Ask in an Account and billing case after you've cleaned up, and expect AWS to confirm the account is secure first. See [unexpected AWS bill](unexpected-aws-bill.md).
+
+## How to limit what a leaked key can cost
+
+- **Prefer short-lived credentials:** IAM Identity Center for people, IAM roles for workloads, and OIDC for CI instead of long-lived access keys.
+- **Scan for secrets** before you commit and in CI.
+- **Create a free AWS Budgets alert**, keeping in mind that billing data updates up to three times a day. See [AWS billing alerts](aws-billing-alert.md).
+- **Add a fast automatic response.** SpendFuse is an open-source AWS spending kill switch. It estimates $/hour from usage metrics every 5 minutes and stops or throttles runaway resources tagged `spendfuse:stoppable`. Its opt-in break-glass level deactivates specific IAM access keys you list, such as an AI agent's or a CI user's, when spend keeps climbing. Instances an attacker launches won't carry your tags, so SpendFuse's alert is your signal to follow the steps above.
+
+## Leaked AWS keys FAQ
+
+### What should I do if my AWS access key is exposed on GitHub?
+
+Deactivate the key in IAM immediately, then check CloudTrail for activity by that key ID and check every Region for resources you didn't create. Remove them, delete any IAM users or keys the attacker created, and open a support case from the affected account.
+
+### Can attackers run up my AWS bill with a leaked key?
+
+Yes. A leaked key with broad permissions can launch EC2 and GPU instances in every Region, commonly for crypto mining, and charges accrue until the resources are removed. Deactivate the key first, then clean up every Region.
+
+---
+
 URL: https://clozq.github.io/spendfuse/comparison/
 
 # SpendFuse vs AWS Budgets vs AWS Spend Limits
@@ -231,18 +666,18 @@ URL: https://clozq.github.io/spendfuse/comparison/
 
 | | AWS Budgets alerts | AWS Budgets actions | AWS Spend Limits | **SpendFuse** |
 |---|---|---|---|---|
-| What it watches | Billing data | Billing data | Billing data | **Usage metrics** + billing data |
+| What it watches | Billing data | Billing data | Billing data (a type of AWS Budget) | **Usage metrics** + billing data |
 | How fresh | Updates a few times a day | Same | Billing-based | **Every 5 minutes** |
-| Catches a sudden spike | After billing updates | After billing updates | At the monthly cap | **Rate and acceleration triggers** |
-| Automatic response | — (alert only) | IAM/SCP policy, stop EC2/RDS | Pause the project | **Graduated:** throttle Lambda/ASG, stop EC2, opt-in key deactivation |
+| Catches a sudden spike | After billing updates | After billing updates | At the cap; optional early pauses about 4–7 days before a forecast breach | **Rate and acceleration triggers** |
+| Automatic response | — (alert only) | IAM/SCP policy, stop EC2/RDS | Pause the project and stop all its resources | **Graduated:** throttle Lambda/ASG, stop EC2, opt-in key deactivation |
 | Targets the runaway resource | — | Instances you pre-select | Whole project | **Offending resource first**, then widens if spend continues |
-| Reversible | — | Yes | Resume the project | **`spendfuse restore`** puts back the exact prior state |
-| Availability | All accounts | All accounts | Limited rollout | **Any account** |
+| Reversible | — | Yes | Raise the limit to reactivate; some resources need a manual restart; data deleted after 90 days paused | **`spendfuse restore`** puts back the exact prior state |
+| Availability | All accounts | All accounts | Projects in the new AWS experience, Paid Plan, up to 10 projects, $20 minimum | **Any account** |
 | AI agent pre-spend check | — | — | — | **MCP `check_budget`** |
 | Open source | — | — | — | **Apache-2.0** |
 | Cost | Free tier, then per budget | Per budget | Check AWS pricing | A few dollars a month in your account |
 
-AWS feature details change quickly. Confirm current behavior in AWS's documentation before you rely on this table.
+Spend Limits details are from AWS's [spend limits documentation](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html). AWS feature details change quickly; confirm current behavior there before you rely on this table.
 
 ## SpendFuse vs AWS Cost Anomaly Detection
 
@@ -262,7 +697,7 @@ AWS feature details change quickly. Confirm current behavior in AWS's documentat
 ## When to use which
 
 - **Use AWS Budgets on every account.** It's the billing-accurate alert and backstop.
-- **Use AWS Spend Limits if it's available on your account** and a project-level pause at a monthly cap fits your workload.
+- **Use AWS Spend Limits for sandbox and learning projects** in the new AWS experience, where pausing the whole project at a monthly cap is acceptable. AWS describes it as "designed for experimentation, learning, and sandbox workloads".
 - **Add SpendFuse** when a runaway could cost real money in hours, not days: Lambda-heavy workloads, GPU experiments, sandbox and hackathon accounts, or any account where AI agents hold credentials.
 
 ## What SpendFuse doesn't do
@@ -402,7 +837,7 @@ SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud s
 
 ## Does AWS have a hard spending limit?
 
-Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, introduced in 2026, pauses a project at a monthly cap but was in limited rollout as of December 2026. SpendFuse adds a minutes-fast cap to any account.
+Not for most accounts. AWS Budgets sends alerts and can run actions, but it uses billing data that updates a few times a day. AWS Spend Limits, launched in September 2026, caps monthly spend per project (up to 10 projects, Paid Plan only) and stops all of a project's resources at the cap; AWS designed it for experimentation and sandbox workloads. SpendFuse adds a minutes-fast cap to any account.
 
 ## Will SpendFuse delete my resources or data?
 
