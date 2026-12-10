@@ -40,4 +40,4 @@ SpendFuse implements all six, enforced in its code, in its IAM policy, and in it
 
 AWS Budgets is the billing-accurate backstop and worth keeping on every account. Add a kill switch when a runaway could cost real money within hours: Lambda-heavy or event-driven workloads, GPU experiments, sandbox and student accounts, and any account where AI agents hold cloud credentials. See [SpendFuse vs AWS Budgets](comparison.md).
 
-See also: [How to stop a runaway AWS bill](stop-runaway-aws-bill.md) · [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
+See also: [How to stop a runaway AWS bill](stop-runaway-aws-bill.md) · [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Open-source AWS cost tools compared](open-source-aws-cost-tools.md)

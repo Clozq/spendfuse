@@ -43,4 +43,4 @@ Give the agent only the **read-only** status policy that the SpendFuse deploymen
 
 > Before creating or scaling any paid cloud resource, call `check_budget` with your best estimate of the added $/hour. If the decision is `deny`, do not proceed. Report the reasons to the user.
 
-See also: [MCP server setup](mcp.md) · [Safety model](safety.md)
+See also: [MCP server setup](mcp.md) · [Leaked AWS access keys](leaked-aws-access-keys.md) · [AWS Spend Limits explained](aws-spend-limits.md) · [Safety model](safety.md)

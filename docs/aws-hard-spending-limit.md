@@ -41,4 +41,4 @@ response:
 
 Yes. Keep AWS Budgets as the billing-accurate backstop and alerting layer. SpendFuse is the fast-acting layer in front of it: its rates are estimates from usage metrics, while Budgets and Cost Explorer are authoritative for the final bill.
 
-See also: [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)
+See also: [AWS Spend Limits explained](aws-spend-limits.md) · [AWS Budgets actions](aws-budgets-actions.md) · [How to set up an AWS billing alert](aws-billing-alert.md) · [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)

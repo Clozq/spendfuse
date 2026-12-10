@@ -90,7 +90,7 @@ SpendFuse implements all six, enforced in its code, in its IAM policy, and in it
 
 AWS Budgets is the billing-accurate backstop and worth keeping on every account. Add a kill switch when a runaway could cost real money within hours: Lambda-heavy or event-driven workloads, GPU experiments, sandbox and student accounts, and any account where AI agents hold cloud credentials. See [SpendFuse vs AWS Budgets](comparison.md).
 
-See also: [How to stop a runaway AWS bill](stop-runaway-aws-bill.md) · [How to set a hard spending limit on AWS](aws-hard-spending-limit.md)
+See also: [How to stop a runaway AWS bill](stop-runaway-aws-bill.md) · [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Open-source AWS cost tools compared](open-source-aws-cost-tools.md)
 
 ---
 
@@ -133,7 +133,7 @@ response:
 
 Yes. Keep AWS Budgets as the billing-accurate backstop and alerting layer. SpendFuse is the fast-acting layer in front of it: its rates are estimates from usage metrics, while Budgets and Cost Explorer are authoritative for the final bill.
 
-See also: [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)
+See also: [AWS Spend Limits explained](aws-spend-limits.md) · [AWS Budgets actions](aws-budgets-actions.md) · [How to set up an AWS billing alert](aws-billing-alert.md) · [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md) · [Safety model](safety.md)
 
 ---
 
@@ -249,7 +249,7 @@ pip install git+https://github.com/Clozq/spendfuse && spendfuse simulate   # see
 - `spendfuse restore --table spendfuse-state --preview` lists every change SpendFuse made; drop `--preview` to undo them.
 - `spendfuse rearm --table spendfuse-state` resets the fuse once you've fixed the cause.
 
-See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Safety model](safety.md)
+See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Unexpected AWS bill: what to do](unexpected-aws-bill.md) · [Lambda infinite loop](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [Leaked AWS access keys](leaked-aws-access-keys.md) · [Safety model](safety.md)
 
 ---
 
@@ -294,7 +294,7 @@ Give the agent only the **read-only** status policy that the SpendFuse deploymen
 
 > Before creating or scaling any paid cloud resource, call `check_budget` with your best estimate of the added $/hour. If the decision is `deny`, do not proceed. Report the reasons to the user.
 
-See also: [MCP server setup](mcp.md) · [Safety model](safety.md)
+See also: [MCP server setup](mcp.md) · [Leaked AWS access keys](leaked-aws-access-keys.md) · [AWS Spend Limits explained](aws-spend-limits.md) · [Safety model](safety.md)
 
 ---
 
@@ -753,6 +753,8 @@ Spend Limits details are from AWS's [spend limits documentation](https://docs.aw
 - **Use AWS Budgets on every account.** It's the billing-accurate alert and backstop.
 - **Use AWS Spend Limits for sandbox and learning projects** in the new AWS experience, where pausing the whole project at a monthly cap is acceptable. AWS describes it as "designed for experimentation, learning, and sandbox workloads".
 - **Add SpendFuse** when a runaway could cost real money in hours, not days: Lambda-heavy workloads, GPU experiments, sandbox and hackathon accounts, or any account where AI agents hold credentials.
+
+For a wider view, see [open-source AWS cost tools compared](open-source-aws-cost-tools.md), including Cloud Custodian, Infracost and OpenCost.
 
 ## What SpendFuse doesn't do
 

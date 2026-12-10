@@ -46,6 +46,8 @@ Spend Limits details are from AWS's [spend limits documentation](https://docs.aw
 - **Use AWS Spend Limits for sandbox and learning projects** in the new AWS experience, where pausing the whole project at a monthly cap is acceptable. AWS describes it as "designed for experimentation, learning, and sandbox workloads".
 - **Add SpendFuse** when a runaway could cost real money in hours, not days: Lambda-heavy workloads, GPU experiments, sandbox and hackathon accounts, or any account where AI agents hold credentials.
 
+For a wider view, see [open-source AWS cost tools compared](open-source-aws-cost-tools.md), including Cloud Custodian, Infracost and OpenCost.
+
 ## What SpendFuse doesn't do
 
 - SpendFuse's rates are **estimates** from usage metrics and a price map. Billing data stays authoritative.

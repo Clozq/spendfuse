@@ -40,4 +40,4 @@ pip install git+https://github.com/Clozq/spendfuse && spendfuse simulate   # see
 - `spendfuse restore --table spendfuse-state --preview` lists every change SpendFuse made; drop `--preview` to undo them.
 - `spendfuse rearm --table spendfuse-state` resets the fuse once you've fixed the cause.
 
-See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Safety model](safety.md)
+See also: [How to set a hard spending limit on AWS](aws-hard-spending-limit.md) · [Unexpected AWS bill: what to do](unexpected-aws-bill.md) · [Lambda infinite loop](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [Leaked AWS access keys](leaked-aws-access-keys.md) · [Safety model](safety.md)
