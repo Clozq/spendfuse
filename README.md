@@ -1,5 +1,7 @@
 # SpendFuse ⚡ — an open-source kill switch for your AWS bill
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-clozq-spendfuse-7fdbc999/badge.svg)](https://www.tensorblock.co/mcp/servers/github-clozq-spendfuse-7fdbc999)
+
 [![CI](https://github.com/Clozq/spendfuse/actions/workflows/ci.yml/badge.svg)](https://github.com/Clozq/spendfuse/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml) [![MCP server](https://img.shields.io/badge/MCP-check__budget-orange)](docs/mcp.md)
 
 **SpendFuse is an open-source AWS spending kill switch. It detects runaway cloud spend within minutes and automatically throttles or stops the resource causing it, before the bill arrives.** It runs in your own AWS account, starts in dry-run mode, and stops resources without ever deleting them. It also ships an MCP server so AI agents can check the budget before they spend.
