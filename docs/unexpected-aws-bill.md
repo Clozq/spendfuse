@@ -27,6 +27,7 @@ Stopping a service isn't always enough; some charges continue until the resource
 | NAT gateway | Hourly charge plus data processed | Delete unused NAT gateways; see [NAT gateway costs](nat-gateway-cost.md) |
 | Lambda | A retry or recursive loop | Set reserved concurrency to 0; see [Lambda loops](lambda-recursive-loop-cost.md) |
 | Elastic IPs, load balancers, RDS | Left running after a test | Release or delete them |
+| Charges on a new account | Paid plan usage beyond Free Tier credits | See [AWS Free Tier charges](aws-free-tier-charges.md) |
 | Many Regions, unfamiliar instances | Leaked access keys | Follow [leaked AWS access keys](leaked-aws-access-keys.md) right away |
 
 If spend is still climbing while you investigate, the emergency steps in [how to stop a runaway AWS bill](stop-runaway-aws-bill.md) stop it in minutes.

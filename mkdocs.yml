@@ -36,6 +36,7 @@ nav:
       - Set up an AWS billing alert: aws-billing-alert.md
       - AWS Budgets actions: aws-budgets-actions.md
       - Unexpected AWS bill: unexpected-aws-bill.md
+      - Charged on the AWS Free Tier: aws-free-tier-charges.md
       - Lambda infinite loop: lambda-recursive-loop-cost.md
       - NAT gateway costs: nat-gateway-cost.md
       - Leaked AWS access keys: leaked-aws-access-keys.md

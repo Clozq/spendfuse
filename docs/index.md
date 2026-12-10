@@ -41,7 +41,7 @@ To deploy, use the [Terraform module or the CloudFormation template](https://git
 - [How to stop a runaway AWS bill](stop-runaway-aws-bill.md)
 - [How to limit what an AI agent spends on AWS](ai-agent-budget.md)
 - [AWS Spend Limits explained](aws-spend-limits.md)
-- AWS cost guides: [billing alerts](aws-billing-alert.md) · [Budgets actions](aws-budgets-actions.md) · [unexpected bill](unexpected-aws-bill.md) · [Lambda loops](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [leaked access keys](leaked-aws-access-keys.md)
+- AWS cost guides: [billing alerts](aws-billing-alert.md) · [Budgets actions](aws-budgets-actions.md) · [unexpected bill](unexpected-aws-bill.md) · [Free Tier charges](aws-free-tier-charges.md) · [Lambda loops](lambda-recursive-loop-cost.md) · [NAT gateway costs](nat-gateway-cost.md) · [leaked access keys](leaked-aws-access-keys.md)
 - [SpendFuse vs AWS Budgets vs AWS Spend Limits](comparison.md)
 - [Open-source AWS cost tools compared](open-source-aws-cost-tools.md)
 - [Safety model](safety.md) · [FAQ](faq.md) · [MCP server setup](mcp.md)
