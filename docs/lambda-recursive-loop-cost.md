@@ -1,5 +1,5 @@
 ---
-title: Lambda infinite loop — how to stop it now and prevent a huge AWS bill
+title: Lambda infinite loop: stop it and prevent a huge bill
 description: Stop a runaway or recursive AWS Lambda loop in seconds with reserved concurrency 0, what Lambda's built-in loop detection covers and misses, and how to cap Lambda spend automatically.
 updated: 2026-12-10
 ---

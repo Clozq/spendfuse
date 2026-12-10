@@ -1,5 +1,5 @@
 ---
-title: How to set up an AWS billing alert (Budgets and CloudWatch billing alarms)
+title: How to set up an AWS billing alert (step by step)
 description: Step-by-step AWS billing alert setup with AWS Budgets or a CloudWatch billing alarm, how often each updates, what they cost, and why alerts alone don't stop a runaway bill.
 updated: 2026-12-10
 ---

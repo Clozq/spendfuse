@@ -1,5 +1,5 @@
 ---
-title: Why is my AWS NAT gateway so expensive? How to cut NAT gateway costs
+title: Why is my AWS NAT gateway so expensive?
 description: NAT gateway pricing explained ($0.045 an hour plus $0.045 per GB in us-east-1), the usual causes of a NAT cost spike, free gateway endpoints for S3 and DynamoDB, and spike alerts.
 updated: 2026-12-10
 ---

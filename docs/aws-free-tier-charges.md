@@ -1,5 +1,5 @@
 ---
-title: Why am I being charged on the AWS Free Tier? How to avoid surprise charges
+title: Why am I being charged on the AWS Free Tier?
 description: How the credit-based AWS Free Tier works, free plan vs paid plan, the most common reasons free-tier users get charged, and how to stop and prevent the charges.
 updated: 2026-12-10
 ---

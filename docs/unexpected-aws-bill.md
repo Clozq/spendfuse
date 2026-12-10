@@ -1,5 +1,5 @@
 ---
-title: Unexpected AWS bill? What to do now, and how to ask AWS for a refund
+title: Unexpected AWS bill? What to do and how to ask for a refund
 description: Got a surprise AWS bill? Find what's charging you, stop it in every Region, open a free billing support case to request an adjustment, and stop it happening again.
 updated: 2026-12-10
 ---

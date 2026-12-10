@@ -1,5 +1,5 @@
 ---
-title: AWS Budgets actions — automatically stop EC2 or apply a policy when a budget is exceeded
+title: AWS Budgets actions: stop EC2 when a budget is exceeded
 description: How AWS Budgets actions work, how to set one up to stop EC2 or RDS or apply an IAM or SCP policy, what they cost, their limits, and when to add SpendFuse.
 updated: 2026-12-10
 ---

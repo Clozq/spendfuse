@@ -1,5 +1,5 @@
 ---
-title: How to stop a runaway AWS bill (Lambda loops, forgotten GPUs, NAT surprises)
+title: How to stop a runaway AWS bill (Lambda, GPU, NAT)
 description: The fastest way to stop a runaway AWS bill is to detect it from usage metrics and throttle the offending resource. Step-by-step, with the open-source SpendFuse kill switch.
 updated: 2026-12-10
 ---

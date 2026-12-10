@@ -90,6 +90,13 @@ def test_every_doc_page_has_title_and_snippet_length_description():
         assert 70 <= len(desc) <= 200, (page, len(desc))
 
 
+def test_titles_fit_in_search_results():
+    """Google truncates titles around 60 characters; keep the query-matching part visible."""
+    for page in DOC_PAGES:
+        title = front_matter(read("docs", page))["title"]
+        assert len(title) <= 60, (page, len(title))
+
+
 def test_nav_covers_every_page_and_nothing_missing():
     cfg = yaml.safe_load(read("mkdocs.yml").replace("!!python", ""))
 

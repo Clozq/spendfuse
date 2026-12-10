@@ -1,5 +1,5 @@
 ---
-title: AWS Spend Limits explained — how the hard cap works and what it doesn't cover
+title: AWS Spend Limits explained: how the hard cap works
 description: AWS Spend Limits caps monthly spend per project and pauses it at the limit. How it works, the 10-project and $20 rules, what happens at the cap, and where SpendFuse fits.
 updated: 2026-12-10
 ---
