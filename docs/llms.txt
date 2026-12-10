@@ -19,6 +19,7 @@ SpendFuse runs as one Lambda function in the user's own AWS account. It estimate
 - [Leaked AWS access keys: what to do](https://clozq.github.io/spendfuse/leaked-aws-access-keys/): Deactivate the key, check CloudTrail and every Region, open a support case, and limit what the next leak can cost.
 - [How to limit what an AI agent spends on AWS](https://clozq.github.io/spendfuse/ai-agent-budget/): A pre-spend MCP budget check plus an automatic kill switch for infrastructure that AI agents provision.
 - [SpendFuse vs AWS Budgets, Spend Limits, Cost Anomaly Detection and aws-nuke](https://clozq.github.io/spendfuse/comparison/): Side-by-side comparison of detection speed, automatic response, reversibility, availability and AI-agent support.
+- [Open-source AWS cost tools compared](https://clozq.github.io/spendfuse/open-source-aws-cost-tools/): Infracost, OpenCost, Cloud Custodian, aws-nuke and SpendFuse by job: estimate, allocate, govern, clean up, or stop runaway spend.
 - [Safety model](https://clozq.github.io/spendfuse/safety/): How SpendFuse guarantees it never deletes and never touches protected resources, enforced in code, IAM and tests.
 - [MCP server](https://clozq.github.io/spendfuse/mcp/): Setting up the fail-closed check_budget tool for Claude Code, Cursor and other MCP clients.
 - [FAQ](https://clozq.github.io/spendfuse/faq/): Short answers on AWS spending caps, data safety, detection speed, running cost and service coverage.

@@ -39,7 +39,9 @@ nav:
       - Lambda infinite loop: lambda-recursive-loop-cost.md
       - NAT gateway costs: nat-gateway-cost.md
       - Leaked AWS access keys: leaked-aws-access-keys.md
-  - Comparisons: comparison.md
+  - Comparisons:
+      - SpendFuse vs AWS Budgets and Spend Limits: comparison.md
+      - Open-source AWS cost tools: open-source-aws-cost-tools.md
   - Safety model: safety.md
   - MCP server: mcp.md
   - FAQ: faq.md
