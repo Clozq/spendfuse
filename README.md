@@ -8,7 +8,7 @@
 
 [Docs](https://clozq.github.io/spendfuse/) · [Quickstart](#quickstart) · [How it compares](https://clozq.github.io/spendfuse/comparison/) · [FAQ](#faq) · [MCP for AI agents](docs/mcp.md)
 
-<!-- DEMO GIF goes here: a ≤30s recording of `spendfuse simulate` posting to Slack (workspace stage 04.5) -->
+![SpendFuse demo: the simulator shows a Lambda retry loop's spend accelerating from $1.04/hr to $4.59/hr, the fuse tripping after 25 minutes, and SpendFuse throttling the offending function](https://raw.githubusercontent.com/Clozq/spendfuse/main/docs/assets/demo.gif)
 
 ```text
 $ spendfuse simulate

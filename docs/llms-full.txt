@@ -30,6 +30,8 @@ Most AWS accounts have no hard spending cap, and AWS Budgets alerts rely on bill
 | Running cost | Typically a few dollars a month or less |
 | Requirements | Python 3.9+ for the CLI; Terraform or CloudFormation to deploy |
 
+![SpendFuse demo: a simulated Lambda retry loop accelerates, the fuse trips after 25 minutes, and SpendFuse throttles the offending function](assets/demo.gif)
+
 ## Quickstart
 
 ```bash
