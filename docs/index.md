@@ -1,5 +1,5 @@
 ---
-title: SpendFuse — open-source kill switch for your AWS bill
+title: "SpendFuse — open-source kill switch for your AWS bill"
 description: SpendFuse detects runaway AWS spend in minutes and throttles or stops the resource causing it before the bill arrives. Open source, runs in your account, never deletes.
 updated: 2026-12-10
 ---

@@ -1,5 +1,5 @@
 ---
-title: SpendFuse MCP server: a budget check for AI agents
+title: "SpendFuse MCP server: a budget check for AI agents"
 description: Set up the SpendFuse MCP server so AI agents call check_budget before provisioning AWS resources. Fail-closed allow/warn/deny decisions with an audit ledger.
 updated: 2026-12-10
 ---

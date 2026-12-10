@@ -1,5 +1,5 @@
 ---
-title: How to set a hard spending limit on AWS
+title: "How to set a hard spending limit on AWS"
 description: AWS has no hard spending cap for most accounts. Here's what AWS Budgets, Budget actions and Spend Limits do, and how to add a minutes-fast cap with open-source SpendFuse.
 updated: 2026-12-10
 ---

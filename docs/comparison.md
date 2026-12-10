@@ -1,5 +1,5 @@
 ---
-title: SpendFuse vs AWS Budgets, Spend Limits and aws-nuke
+title: "SpendFuse vs AWS Budgets, Spend Limits and aws-nuke"
 description: How the open-source SpendFuse kill switch compares to AWS Budgets, Budget actions, Spend Limits, Cost Anomaly Detection and aws-nuke on speed, response and safety.
 updated: 2026-12-10
 ---

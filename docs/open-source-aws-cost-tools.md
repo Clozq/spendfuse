@@ -1,5 +1,5 @@
 ---
-title: Open-source AWS cost tools compared (2026)
+title: "Open-source AWS cost tools compared (2026)"
 description: Open-source AWS cost tools by job — Infracost for estimates, OpenCost for Kubernetes, Cloud Custodian for policies, aws-nuke for cleanup, SpendFuse to stop runaway spend.
 updated: 2026-12-10
 ---

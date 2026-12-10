@@ -1,5 +1,5 @@
 ---
-title: What is a cloud kill switch? Billing kill switch explained
+title: "What is a cloud kill switch? Billing kill switch explained"
 description: A cloud kill switch automatically throttles or stops cloud resources when spending runs away. How it works, how it differs from budget alerts, and what makes one safe.
 updated: 2026-12-10
 ---

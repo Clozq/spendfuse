@@ -1,5 +1,5 @@
 ---
-title: SpendFuse safety model — stop, never delete
+title: "SpendFuse safety model — stop, never delete"
 description: How SpendFuse guarantees it cannot delete resources or touch protected ones, with guards in code, IAM and tests, plus a dead-man's switch if the fuse itself stops running.
 updated: 2026-12-10
 ---

@@ -1,5 +1,5 @@
 ---
-title: Leaked AWS access keys: what to do right now
+title: "Leaked AWS access keys: what to do right now"
 description: AWS access key leaked or account compromised? Deactivate the key, check CloudTrail, clean up every Region, open a free support case, and limit what a leaked key can spend.
 updated: 2026-12-10
 ---
